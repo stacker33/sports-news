@@ -58,6 +58,7 @@ export const GN_LOCALES = {
   da: ['da', 'DK', 'DK:da'],
   hr: ['hr', 'HR', 'HR:hr'],
   'ar-SA': ['ar', 'SA', 'SA:ar'],
+  'ru-BY': ['ru', 'BY', 'BY:ru'],
   'es-UY': ['es-419', 'UY', 'UY:es-419'],
   'en-CA': ['en-CA', 'CA', 'CA:en'],
   'fr-CH': ['fr', 'CH', 'CH:fr'],
@@ -182,6 +183,12 @@ export const SOURCES = [
   { id: 'marca-laliga', name: 'Marca', url: 'https://e00-marca.uecdn.es/rss/futbol/primera-division.xml', lang: 'es', weight: 2, sport: 'football' },
   { id: 'marca-basket', name: 'Marca', url: 'https://e00-marca.uecdn.es/rss/baloncesto.xml', lang: 'es', weight: 2, sport: 'basketball' },
   { id: 'as', name: 'AS', url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/portada/', lang: 'es', weight: 2 },
+  { id: 'as-futbol', name: 'AS', url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/section/futbol/portada/', lang: 'es', weight: 2, sport: 'football', every: 3 },
+  { id: 'as-laliga', name: 'AS', url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/section/futbol/subsection/primera/', lang: 'es', weight: 2, sport: 'football', every: 3 },
+  { id: 'as-champions', name: 'AS', url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/section/futbol/subsection/champions/', lang: 'es', weight: 2, sport: 'football', every: 3 },
+  { id: 'as-baloncesto', name: 'AS', url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/section/baloncesto/portada/', lang: 'es', weight: 2, sport: 'basketball', every: 3 },
+  { id: 'as-nba', name: 'AS', url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/section/baloncesto/subsection/nba/', lang: 'es', weight: 2, sport: 'basketball', every: 3 },
+  { id: 'as-acb', name: 'AS', url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/section/baloncesto/subsection/acb/', lang: 'es', weight: 2, sport: 'basketball', every: 3 },
   { id: 'mundodeportivo', name: 'Mundo Deportivo', url: 'https://www.mundodeportivo.com/rss/home.xml', lang: 'es', weight: 2 },
   { id: 'tuttosport', name: 'Tuttosport', url: 'https://www.tuttosport.com/rss/calcio', lang: 'it', weight: 2, sport: 'football' },
   { id: 'lequipe', name: "L'Équipe", url: 'https://dwh.lequipe.fr/api/edito/rss?path=/', lang: 'fr', weight: 2 },
@@ -302,6 +309,13 @@ export const SOURCES = [
   { id: 'tipsbladet-gn', name: 'Tipsbladet', url: gnews('tipsbladet when:1d', 'da'), lang: 'da', country: 'Denmark', weight: 1, google: true, assist: true, every: 8 },
   // Netherlands · Belgium · Switzerland
   { id: 'telegraaf', name: 'De Telegraaf', url: 'https://www.telegraaf.nl/rss', lang: 'nl', country: 'Netherlands', weight: 2, assist: true, mixed: true, every: 3 },
+  // the general feed above carries mostly non-sport news (11 of 52 items); these two are all sport
+  { id: 'telegraaf-sport', name: 'De Telegraaf', url: 'https://www.telegraaf.nl/sport/rss', lang: 'nl', country: 'Netherlands', weight: 2, assist: true, mixed: true, every: 3 },
+  { id: 'telegraaf-voetbal', name: 'De Telegraaf', url: 'https://www.telegraaf.nl/sport/voetbal/rss', lang: 'nl', country: 'Netherlands', weight: 2, sport: 'football', assist: true, every: 3 },
+  // no RSS feed: read through Google News like the other sites without one (Ajax1: the fan site that covers Oscar Gloukh)
+  { id: 'ajax1-gn', name: 'Ajax1', url: gnews('site:ajax1.nl when:1d', 'nl'), lang: 'nl', country: 'Netherlands', weight: 1, sport: 'football', google: true, assist: true, every: 5 },
+  // Tribuna.com (Belarus edition, Russian): bot-protected, no feed; Google News only. National outlet: its local-only stories show only with a known team / player or an Israeli angle (assist)
+  { id: 'tribuna-by-gn', name: 'Tribuna.com Беларусь', url: gnews('site:by.tribuna.com when:1d', 'ru-BY'), lang: 'ru', country: 'Belarus', weight: 1, google: true, assist: true, every: 8 },
   { id: 'nieuwsblad', name: 'Het Nieuwsblad', url: 'https://www.nieuwsblad.be/rss', lang: 'nl', country: 'Belgium', weight: 1, assist: true, mixed: true, every: 3 },
   { id: 'blick-sport', name: 'Blick', url: 'https://www.blick.ch/sport/rss.xml', lang: 'de', country: 'Switzerland', weight: 1, assist: true, every: 3 },
   { id: 'rts-gn', name: 'RTS Sport', url: gnews('site:rts.ch/sport when:1d', 'fr-CH'), lang: 'fr', country: 'Switzerland', weight: 1, google: true, assist: true, every: 8 },
