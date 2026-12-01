@@ -236,7 +236,7 @@ export const SOURCES = [
   { id: 'vi-nl', name: 'Voetbal International', url: 'https://www.vi.nl/rss', lang: 'nl', country: 'Netherlands', weight: 2, sport: 'football', assist: true, every: 3 },
   { id: 'nu-voetbal', name: 'NU.nl', url: 'https://www.nu.nl/rss/Voetbal', lang: 'nl', country: 'Netherlands', weight: 1, sport: 'football', assist: true, every: 3 },
   // Portugal, Netherlands, Belgium
-  { id: 'maisfutebol', name: 'Maisfutebol', url: 'https://maisfutebol.iol.pt/rss.xml', lang: 'pt', country: 'Portugal', weight: 2, sport: 'football', assist: true, every: 3 },
+  { id: 'maisfutebol', name: 'Maisfutebol', url: gnews('site:maisfutebol.iol.pt when:1d', 'pt'), lang: 'pt', country: 'Portugal', weight: 2, sport: 'football', google: true, assist: true, every: 5 }, // the direct RSS answers 403 to GitHub's servers (dead for 300+ runs)
   { id: 'zerozero', name: 'zerozero', url: 'https://www.zerozero.pt/rss/noticias.php', lang: 'pt', country: 'Portugal', weight: 1, sport: 'football', assist: true, every: 4, max: 50 },
   { id: 'voetbalprimeur', name: 'VoetbalPrimeur', url: 'https://www.voetbalprimeur.nl/rss/nieuws.xml', lang: 'nl', country: 'Netherlands', weight: 1, sport: 'football', assist: true, every: 3 },
   { id: 'ad-sport', name: 'AD', url: 'https://www.ad.nl/sport/rss.xml', lang: 'nl', country: 'Netherlands', weight: 2, assist: true, every: 3 },
@@ -342,7 +342,7 @@ export const SOURCES = [
   // Saudi Arabia · Ghana · Japan
   { id: 'aljazirah-gn', name: 'Al Jazirah', url: gnews('site:al-jazirah.com when:1d', 'ar-SA'), lang: 'ar', country: 'Saudi Arabia', weight: 1, google: true, assist: true, mixed: true, every: 8 },
   { id: 'ghanaweb', name: 'GhanaWeb', url: 'https://cdn.ghanaweb.com/feed/newsfeed.xml', lang: 'en', country: 'Ghana', weight: 1, assist: true, mixed: true, every: 5 },
-  { id: 'ghanasoccernet', name: 'Ghanasoccernet', url: 'https://ghanasoccernet.com/feed', lang: 'en', country: 'Ghana', weight: 1, sport: 'football', assist: true, every: 5 },
+  { id: 'ghanasoccernet', name: 'Ghanasoccernet', url: gnews('site:ghanasoccernet.com when:1d', 'en'), lang: 'en', country: 'Ghana', weight: 1, sport: 'football', google: true, assist: true, every: 8 }, // direct feed 403 to GitHub's servers (dead for 900+ runs)
   { id: 'nikkansports', name: 'Nikkan Sports', url: 'https://www.nikkansports.com/soccer/atom.xml', lang: 'ja', weight: 1, sport: 'football', assist: true, every: 5 },
   { id: 'yahoo-jp-sports', name: 'Yahoo! Japan Sports', url: 'https://news.yahoo.co.jp/rss/categories/sports.xml', lang: 'ja', weight: 1, assist: true, every: 5 },
   // ---------- official club / league websites (config/official.js) ----------

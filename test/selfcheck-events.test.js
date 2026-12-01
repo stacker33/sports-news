@@ -7,7 +7,7 @@ const noon = Date.parse('2026-11-04T10:00:00Z'); // 12:00 in Israel
 const h = 3600e3;
 
 test('self-check: a quiet channel in the day, a near cap, a backup start, AI down, a slow run; each once a day', () => {
-  const r1 = selfCheck({ now: noon, tg: { lastPost: noon - 3 * h, dayCount: 230 }, ai: { error: 'quota' }, stateFrom: 'backup', tookMs: 7 * 60e3 }, {});
+  const r1 = selfCheck({ now: noon, tg: { lastPost: noon - 3 * h, dayCount: 230 }, ai: { error: 'quota' }, stateFrom: 'backup', tookMs: 7 * 60e3 }, { _streak: { ai: 2 } }); // the AI failed in the two runs before this one
   for (const k of ['tg-quiet', 'tg-cap', 'state', 'ai', 'slow']) assert.ok(r1.selfAlerts[k], k);
   assert.match(r1.message, /לא פרסם כבר 3 שעות/);
   assert.match(r1.message, /230 מתוך 250/);
@@ -21,7 +21,26 @@ test('self-check: all fine → no message; a quiet channel at night is not a pro
   assert.equal(selfCheck({ now: noon, tg: { lastPost: noon - 30 * 60e3, dayCount: 40 }, stateFrom: 'cache', tookMs: 150e3 }, {}).message, null);
   const night = Date.parse('2026-11-04T01:00:00Z'); // 03:00 in Israel
   assert.equal(selfCheck({ now: night, tg: { lastPost: night - 4 * h } }, {}).message, null);
-  assert.match(selfCheck({ now: noon, tg: { error: 'bot is not an admin' } }, {}).message, /לא מפרסם: bot is not an admin/);
+  assert.match(selfCheck({ now: noon, tg: { error: 'bot is not an admin' } }, { _streak: { 'tg-error': 2 } }).message, /לא מפרסם: bot is not an admin/);
+});
+
+test('self-check: one failed run is noise (Telegram "fetch failed", Gemini 503); three in a row are reported', () => {
+  const e = { now: noon, tg: { error: 'fetch failed' }, ai: { error: 'HTTP 503' } };
+  const r1 = selfCheck(e, {});
+  assert.equal(r1.message, null);
+  const r2 = selfCheck(e, r1.selfAlerts);
+  assert.equal(r2.message, null);
+  const r3 = selfCheck(e, r2.selfAlerts);
+  assert.match(r3.message, /fetch failed/);
+  assert.match(r3.message, /HTTP 503/);
+  assert.deepEqual(selfCheck({ now: noon, tg: {}, ai: {} }, r3.selfAlerts).selfAlerts._streak, { 'tg-error': 0, ai: 0 }); // one good run resets
+});
+
+test('self-check: 90% of the daily cap is normal late in the evening, a warning earlier, and at 100% always', () => {
+  const evening = Date.parse('2026-11-04T21:30:00Z'); // 23:30 in Israel
+  assert.equal(selfCheck({ now: evening, tg: { lastPost: evening, dayCount: 226 } }, {}).message, null);
+  assert.match(selfCheck({ now: evening, tg: { lastPost: evening, dayCount: 250 } }, {}).message, /250 מתוך 250/);
+  assert.match(selfCheck({ now: noon, tg: { lastPost: noon, dayCount: 226 } }, {}).message, /226 מתוך 250/);
 });
 
 const athletes = [{ name: 'Oscar Gloukh', name_he: 'אוסקר גלוך', team: 'Ajax', team_he: 'אייאקס', sport: 'football' }, { name: 'Deni Avdija', name_he: 'דני אבדיה', team: 'Portland', sport: 'basketball' }];
