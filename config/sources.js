@@ -253,6 +253,7 @@ export const SOURCES = [
   { id: 'eurohoops-gr', name: 'Eurohoops', url: 'https://www.eurohoops.net/el/feed/', lang: 'el', country: 'Greece', weight: 2, sport: 'basketball', assist: true, every: 3 },
   { id: 'cyprusmail-sport', name: 'Cyprus Mail', url: 'https://cyprus-mail.com/category/sport/feed/', lang: 'en', country: 'Cyprus', weight: 1, assist: true, every: 5 },
   { id: 'sportklub', name: 'Sport Klub', url: 'https://sportklub.n1info.rs/feed/', lang: 'sr', country: 'Serbia', weight: 2, assist: true, every: 3 },
+  { id: 'meridian-rs', name: 'Meridian Sport', url: 'https://meridiansport.rs/feed/', lang: 'sr', country: 'Serbia', weight: 1, assist: true, every: 3 },
   { id: 'novosti-sport', name: 'Novosti', url: 'https://www.novosti.rs/rss/sport', lang: 'sr', country: 'Serbia', weight: 1, assist: true, every: 5, max: 60 },
   { id: 'sportske', name: 'Sportske', url: 'https://www.sportske.net/rss', lang: 'sr', country: 'Serbia', weight: 1, assist: true, every: 5 },
   { id: 'gsp', name: 'Gazeta Sporturilor', url: 'https://www.gsp.ro/rss.xml', lang: 'ro', country: 'Romania', weight: 1, assist: true, every: 5, max: 40 },
