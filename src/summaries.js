@@ -78,7 +78,11 @@ export async function fillSummaries(stories, cache, { maxFetch = 8, now = Date.n
     const cached = members.find((m) => cache[m.id]?.text && !generic(cache[m.id].text));
     if (rss) s.sum = { text: shorten(rss.summary, rss.title), lang: rss.lang, id: rss.id };
     else if (cached) s.sum = { text: cache[cached.id].text, lang: cached.lang, id: cached.id };
-    if (cached && cache[cached.id].url) s.realLink = cache[cached.id].url;
+    // The decoded real address is only valid for the article it was decoded from. The app and the Telegram posts put realLink behind the
+    // story's TITLE, which is the lead's, so it may come only from the lead (s.id). Taking it from any member opened another article
+    // (another outlet, another language, even a betting page) under the lead's headline.
+    const lead = members.find((m) => m.id === s.id);
+    if (lead && cache[lead.id]?.url) s.realLink = cache[lead.id].url;
     if (s.sum) continue;
     // 2) queue one article of this story for fetching (direct links first; skip recent failures)
     const pick = [...members]
@@ -98,7 +102,7 @@ export async function fillSummaries(stories, cache, { maxFetch = 8, now = Date.n
         const text = url ? shorten(await pageSummary(url), m.title) : '';
         cache[m.id] = { text, url: m.google ? url : undefined, at: now };
         if (text) s.sum = { text, lang: m.lang, id: m.id };
-        if (url && m.google) s.realLink = url;
+        if (url && m.google && m.id === s.id) s.realLink = url; // only the lead's own decoded address (see above)
         fetched++;
       } catch (e) {
         cache[m.id] = { text: '', at: now };
