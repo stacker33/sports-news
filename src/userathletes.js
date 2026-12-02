@@ -39,7 +39,7 @@ export function cleanRequest(r = {}) {
 
 // all the ways a person is written (for "already on the list" / "who is this about")
 const namesOf = (a) => [a.name, a.name_he, ...(a.alt || [])].map(key).filter((n) => n.includes(' '));
-const samePerson = (a, b) => {
+export const samePerson = (a, b) => {
   const x = new Set(namesOf(a));
   return namesOf(b).some((n) => x.has(n));
 };
@@ -51,7 +51,7 @@ export function toAthlete(e) {
   return { ...normalizeAthlete({ name: e.name, name_he: e.name_he, alt, team: e.team, team_he: e.team_he, team_alt: [], country: e.country, sport: e.sport, role: e.role }), user: true };
 }
 
-function requestText(e) {
+export function requestText(e) {
   const who = `<b>${esc(e.name)}</b>${e.name_he ? ` (${esc(e.name_he)})` : ''}`;
   const from = e.by ? ` מ${esc(e.by)}` : '';
   let lines;
@@ -168,4 +168,4 @@ export function applyEdits(athletes, st = {}) {
 }
 
 // for the page: what was suggested and what happened (no editor names)
-export const publicAthleteList = (st = {}) => (st.list || []).map((e) => ({ kind: e.kind || 'add', name: e.name, name_he: e.name_he, team: e.team, fromTeam: e.fromTeam || null, role: e.role, status: e.status, at: e.at, decided: e.decided || null }));
+export const publicAthleteList = (st = {}) => (st.list || []).map((e) => ({ kind: e.kind || 'add', name: e.name, name_he: e.name_he, team: e.team, fromTeam: e.fromTeam || null, role: e.role, status: e.status, at: e.at, decided: e.decided || null, id: e.id, ...(e.admin ? { admin: true } : {}) }));

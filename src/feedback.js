@@ -29,6 +29,7 @@ export async function loadFeedback(prev = {}, now = Date.now()) {
   const mails = []; // ✉️ stories to send to web@sport5.co.il
   const sourceReqs = []; // ➕ sites editors want in the radar
   const athleteReqs = []; // ✈️ players / coaches editors want tracked
+  const adminMsgs = []; // 🛡️ signed changes from the admin's own browser (src/adminops.js: checked against ADMIN_PUBKEY there; nothing is trusted here)
   const decisions = []; // the admin's ✅ / ❌ / 🗑️ from the approve page (signed; checked in src/usersources.js)
   try {
     const res = await fetch(`${TOPIC}/json?poll=1&since=${encodeURIComponent(st.since)}`, { signal: AbortSignal.timeout(10000) });
@@ -78,6 +79,8 @@ export async function loadFeedback(prev = {}, now = Date.now()) {
         if ((st.perDevice[key] || 0) >= ATHLETES_PER_DEVICE_DAY) continue;
         st.perDevice[key] = (st.perDevice[key] || 0) + 1;
         athleteReqs.push({ kind: j.kind, name: j.name, name_he: j.name_he, team: j.team, team_he: j.team_he, country: j.country, sport: j.sport, role: j.role, note: j.note, by: j.by, at: m.time * 1000 }); // cleaned in src/userathletes.js
+      } else if (j.type === 'admin') {
+        if (adminMsgs.length < 30 && typeof j.body === 'string' && j.body.length <= 3500 && typeof j.sig === 'string') adminMsgs.push({ body: j.body, sig: j.sig.slice(0, 200), at: m.time * 1000 });
       } else if (j.type === 'decide') {
         if (decisions.length < 50) decisions.push({ a: str(j.a, 2), id: str(j.id, 8), s: str(j.s, 24) });
       } else if (j.type === 'report' && str(j.text, 1000)) {
@@ -89,7 +92,7 @@ export async function loadFeedback(prev = {}, now = Date.now()) {
   } catch {
     // ntfy unreachable: try again next run
   }
-  return { feedback: st, reports, searches, mails, sourceReqs, athleteReqs, decisions };
+  return { feedback: st, reports, searches, mails, sourceReqs, athleteReqs, adminMsgs, decisions };
 }
 
 // the public file: per story the vote counts and what the story was (no device ids)

@@ -96,6 +96,19 @@ In the app, go to **✈️ Israelis abroad → ✏️ Edit list**. You can add, 
 
 If a club shows "⚠ not found on the scoreboard", add its common short name under "Other team names" (for example, "DC United" for "D.C. United").
 
+### On the live site: add / remove, and admin mode
+
+The **➕ Add player** and **✏️ Manage list** buttons are in the Israelis-abroad bar and above the player cards; every card has a ✕ to remove. **📋 Add many** takes one line per player (`English name, team[, Hebrew name, Hebrew team]`).
+
+The live site is read-only, so by default every add / remove / team change is a **suggestion** that you approve in Telegram. Editors can only ever suggest.
+
+**Admin mode (only you):** your own changes apply without the Telegram tap, and you approve / reject / undo editors' suggestions from the page. It uses a signature, not a password, because the feedback channel is a public ntfy topic:
+1. Open ✏️ Manage list → **🛡️ Admin mode** → *Create a key on this device*. The private key stays in this browser and cannot be exported.
+2. Copy the public key. GitHub → repo Settings → Secrets and variables → Actions → **Variables** → new variable `ADMIN_PUBKEY` = the key.
+3. After the next run (about 5 minutes) press *Check connection*. Done.
+
+Safety: nobody without the private key can sign a change; each message is single-use and expires after 24 hours; at most 5 removals per run; every change sends you a Telegram message with a 🗑️ undo link. To revoke a device, change or delete `ADMIN_PUBKEY`. Code: `src/adminops.js`.
+
 The list lives in `config/athletes.json`.
 
 ## Cloud version (GitHub, free, 24/7)

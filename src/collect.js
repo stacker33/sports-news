@@ -23,6 +23,7 @@ import { loadFeedback, votesFile } from './feedback.js';
 import { mailEnabled, sendMails } from './mailer.js';
 import { processSourceRequests, userSources, builtinHosts, publicList } from './usersources.js';
 import { processAthleteRequests, userAthletes, applyEdits, publicAthleteList } from './userathletes.js';
+import { processAdminMessages, keyId as adminKeyId } from './adminops.js';
 import { assignStoryIds } from './storyids.js';
 import { addHebrewNames } from './hebrew.js';
 import { sport5Coverage, sport5Probable } from './sport5.js';
@@ -745,7 +746,7 @@ export async function collect({ log = console.log, force = false } = {}) {
   const healthAlerts = await adminHealthAlerts(sourceHealth, state.healthAlerts || {}, now).catch(() => state.healthAlerts || {});
   const adminGreeted = await adminHello(state.adminGreeted).catch(() => state.adminGreeted || null);
   // Editors' feedback: 📣 reports → admin's Telegram; 👍/👎 votes → data/votes.json (the pilot's labelled set)
-  const { feedback, reports, searches, mails, sourceReqs, athleteReqs, decisions: srcDecisions } = await loadFeedback(state.feedback, now);
+  const { feedback, reports, searches, mails, sourceReqs, athleteReqs, adminMsgs, decisions: srcDecisions } = await loadFeedback(state.feedback, now);
   const userSearch = nextUserSearches(state.userSearch, searches, now); // fetched from the next run on
   const reportsSent = await adminReports(reports).catch(() => 0);
   await writeJson(join(DATA, 'votes.json'), votesFile(feedback, now));
@@ -760,7 +761,17 @@ export async function collect({ log = console.log, force = false } = {}) {
   // ➕ sites editors asked to add: the admin approves each one in Telegram; approved ones are read from the next run
   const { userSources: userSourcesSt } = await processSourceRequests(state.userSources, sourceReqs, { now, known: builtinHosts(SOURCES), decisions: srcDecisions }).catch((e) => ({ userSources: { ...(state.userSources || {}), error: String(e.message) } }));
   // ✈️ Israelis abroad editors suggested: the admin approves each one; approved ones are tracked from the next run
-  const { userAthletes: userAthletesSt } = await processAthleteRequests(state.userAthletes, athleteReqs, { now, onList: athletes, decisions: srcDecisions }).catch((e) => ({ userAthletes: { ...(state.userAthletes || {}), error: String(e.message) } }));
+  let { userAthletes: userAthletesSt } = await processAthleteRequests(state.userAthletes, athleteReqs, { now, onList: athletes, decisions: srcDecisions }).catch((e) => ({ userAthletes: { ...(state.userAthletes || {}), error: String(e.message) } }));
+  // 🛡️ the admin's own signed changes (src/adminops.js): applied after the suggestions above, so "approve" can name a suggestion that arrived in this run
+  let adminSeen = state.adminSeen || {};
+  try {
+    const adm = await processAdminMessages(userAthletesSt, adminMsgs || [], { now, onList: athletes, seen: adminSeen });
+    userAthletesSt = adm.userAthletes;
+    adminSeen = adm.seen;
+    if ((adminMsgs || []).length) log(`[admin] ${adm.applied} change(s) applied from ${adminMsgs.length} message(s)${adm.log.length ? ` · not applied: ${adm.log.join(', ')}` : ''}`);
+  } catch (e) {
+    log(`[admin] failed: ${String(e.message).slice(0, 120)}`);
+  }
   await writeJson(join(DATA, 'sources.json'), {
     generatedAt: now,
     tookMs: Date.now() - started,
@@ -768,6 +779,8 @@ export async function collect({ log = console.log, force = false } = {}) {
     health: sourceHealth,
     userSources: publicList(userSourcesSt),
     athleteRequests: publicAthleteList(userAthletesSt),
+    // the page compares its own key id with this one to show "admin mode connected" (a public hash, not the key)
+    adminKeyId: process.env.ADMIN_PUBKEY ? adminKeyId(process.env.ADMIN_PUBKEY) : null,
     // sites already read (built-in + approved): the page tells an editor at once that a site is already in the radar
     knownHosts: [...new Set([...builtinHosts(SOURCES), ...(userSourcesSt.list || []).filter((e) => e.status === 'approved' || e.status === 'pending').map((e) => e.host)])].sort(),
   });
@@ -791,7 +804,7 @@ export async function collect({ log = console.log, force = false } = {}) {
     athletes: { waiting: count(userAthletesSt.list, 'pending'), approved: count(userAthletesSt.list, 'approved'), queue: (userAthletesSt.queue || []).length, error: userAthletesSt.error || null },
     votes: Object.keys(feedback.votes || {}).length,
   });
-  await writeJson(statePath, { savedAt: now, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, _o, _r, _cc, ...rest }) => rest) });
+  await writeJson(statePath, { savedAt: now, adminSeen, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, _o, _r, _cc, ...rest }) => rest) });
 
   timer.mark('publish');
   log(timer.line());

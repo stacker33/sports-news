@@ -73,7 +73,8 @@ const T = {
     offline: 'אין חיבור',
     allAthletes: 'כולם',
     feeds: (ok, total) => `${ok}/${total} מקורות פעילים`,
-    editList: '✏️ עריכת רשימה',
+    editList: '✏️ ניהול הרשימה',
+    addPlayerBtn: '➕ הוספת שחקן',
     updatesCount: (n) => ` · ${n} עדכונים`,
     sumBtn: '📝 תקציר',
     topics: {
@@ -174,6 +175,17 @@ const T = {
       propKnown: '☑️ כבר ברשימה', propLimit: (n) => `הגעת למגבלה של ${n} הצעות ביום מהמחשב הזה. אפשר להמשיך מחר.`, sugPropose: 'להציע', requests: 'הצעות של עורכים', byEditors: 'נוסף בהצעת עורכים',
       reqStatus: { pending: '⏳ ממתין לאישור', approved: '✅ במעקב', rejected: '❌ נדחה', removed: '🗑️ הוסר', exists: '☑️ כבר ברשימה' },
       noTeam: 'לא נמצא בלוח התוצאות',
+      removeCard: 'הסרה מהרשימה',
+      propOpenAdmin: '➕ הוספת שחקן או מאמן', propSendAdmin: 'הוספה עכשיו',
+      adminTitle: '🛡️ מצב מנהל (למנהל בלבד)', adminHint: 'במצב מנהל השינויים שלך נכנסים בלי אישור בטלגרם, ואתה מאשר או דוחה הצעות של עורכים מכאן. עורכים אחרים יכולים רק להציע.',
+      adminCreate: 'יצירת מפתח במכשיר הזה', adminKeyLabel: 'המפתח הציבורי של המכשיר (לא סוד)', adminCopy: 'העתקה', adminCopied: 'הועתק ✔',
+      adminSteps: ['העתיקו את המפתח.', 'GitHub ← Settings ← Secrets and variables ← Actions ← Variables ← New repository variable.', 'שם: ADMIN_PUBKEY, ערך: המפתח. שמרו.', 'אחרי הריצה הבאה (כ־5 דקות) לחצו "בדיקת חיבור".'],
+      adminCheck: 'בדיקת חיבור', adminNotYet: 'עדיין לא מחובר: הוסיפו את המשתנה והמתינו לריצה הבאה.', adminConnected: 'מחובר ✔',
+      adminOn: '🛡️ מצב מנהל פעיל: שינויים שלך יופעלו בריצה הקרובה (עד כ־5 דקות)', adminOff: 'ניתוק המכשיר',
+      adminNoCrypto: 'הדפדפן הזה לא תומך במצב מנהל (נדרשים https ואחסון מקומי).', adminSent: (n) => `🛡️ נשלח (${n}). ייכנס לתוקף בריצה הקרובה`,
+      approve: '✅ אישור', reject: '❌ דחייה', undo: '↩️ ביטול',
+      bulkOpen: '📋 הוספה מרובה', bulkHint: 'שורה לכל שחקן: שם באנגלית, קבוצה (אפשר להוסיף: שם בעברית, קבוצה בעברית)', bulkSend: 'שליחה', bulkNone: 'לא נמצאו שורות', bulkBad: (n) => `${n} שורות לא תקינות: צריך שם מלא באנגלית וקבוצה`,
+      bulkDone: (n, skipped) => `נשלחו ${n}${skipped ? ` · ${skipped} כבר ברשימה` : ''}`,
       error: 'השמירה נכשלה',
     },
   },
@@ -242,7 +254,8 @@ const T = {
     offline: 'offline',
     allAthletes: 'All',
     feeds: (ok, total) => `${ok}/${total} sources live`,
-    editList: '✏️ Edit list',
+    editList: '✏️ Manage list',
+    addPlayerBtn: '➕ Add player',
     updatesCount: (n) => ` · ${n} updates`,
     sumBtn: '📝 Summary',
     topics: {
@@ -343,6 +356,17 @@ const T = {
       propKnown: '☑️ already on the list', propLimit: (n) => `You've reached the limit of ${n} suggestions a day from this device. You can continue tomorrow.`, sugPropose: 'Suggest', requests: 'Suggestions by editors', byEditors: 'added from an editor suggestion',
       reqStatus: { pending: '⏳ waiting for approval', approved: '✅ tracked', rejected: '❌ rejected', removed: '🗑️ removed', exists: '☑️ already on the list' },
       noTeam: 'not found on the scoreboard',
+      removeCard: 'Remove from the list',
+      propOpenAdmin: '➕ Add a player or coach', propSendAdmin: 'Add now',
+      adminTitle: '🛡️ Admin mode (admin only)', adminHint: "In admin mode your changes apply without a Telegram approval, and you approve or reject editors' suggestions from here. Other editors can only suggest.",
+      adminCreate: 'Create a key on this device', adminKeyLabel: "This device's public key (not a secret)", adminCopy: 'Copy', adminCopied: 'Copied ✔',
+      adminSteps: ['Copy the key.', 'GitHub → Settings → Secrets and variables → Actions → Variables → New repository variable.', 'Name: ADMIN_PUBKEY, value: the key. Save.', 'After the next run (about 5 minutes) press "Check connection".'],
+      adminCheck: 'Check connection', adminNotYet: 'Not connected yet: add the variable and wait for the next run.', adminConnected: 'Connected ✔',
+      adminOn: '🛡️ Admin mode is on: your changes apply in the next run (about 5 minutes)', adminOff: 'Disconnect this device',
+      adminNoCrypto: "This browser can't do admin mode (needs https and local storage).", adminSent: (n) => `🛡️ Sent (${n}). It takes effect in the next run`,
+      approve: '✅ Approve', reject: '❌ Reject', undo: '↩️ Undo',
+      bulkOpen: '📋 Add many', bulkHint: 'One line per player: English name, team (optionally: Hebrew name, Hebrew team)', bulkSend: 'Send', bulkNone: 'No lines found', bulkBad: (n) => `${n} invalid lines: a full English name and a team are needed`,
+      bulkDone: (n, skipped) => `Sent ${n}${skipped ? ` · ${skipped} already on the list` : ''}`,
       error: 'Saving failed',
     },
   },
@@ -1410,8 +1434,9 @@ function renderChrome() {
       (m) => `<button data-team="${m}" aria-pressed="${(m === 'teams') === state.teamNews}">${esc(t().teamSeg[m])}</button>`
     ).join('');
     bar.hidden = false;
-    const nUpd = state.athletes?.suggestions?.length || 0;
+    const nUpd = (state.athletes?.suggestions?.length || 0) + listPending();
     $('editListBtn').textContent = t().editList + (nUpd ? t().updatesCount(nUpd) : '');
+    $('addAthleteBtn').textContent = t().addPlayerBtn;
     $('editListBtn').classList.toggle('has-updates', nUpd > 0);
   } else {
     bar.hidden = true;
@@ -1501,7 +1526,7 @@ function playerCardsHtml() {
     if (!k) lines.push(`<div class="muted">${esc(L.loading)}</div>`);
     const table = k?.table ? ` · ${L.place(k.table.pos, k.table.of)}` : '';
     const full = `<article class="pcard${state.athlete === a.name ? ' on' : ''}" data-ath="${esc(a.name)}">
-      <header><span class="pc-name">${esc(name)}</span><span class="pc-pos">${esc(pick(k?.position) || '')}</span></header>
+      <header><span class="pc-name">${esc(name)}</span><span class="pc-pos">${esc(pick(k?.position) || '')}</span><button type="button" class="pc-x" data-act="rm" data-name="${esc(a.name)}" title="${esc(t().list.removeCard)}" aria-label="${esc(t().list.removeCard)}">✕</button></header>
       <div class="pc-club">${a.sport === 'basketball' ? '🏀' : '⚽'} ${esc(team)}<span class="muted">${esc(table)}</span></div>
       ${lines.join('')}
     </article>`;
@@ -1520,7 +1545,7 @@ function playerCardsHtml() {
   const groups = ['football', 'basketball'].map((sp) => [sp, all.filter((x) => (x.a.sport || 'football') === sp)]).filter(([, list]) => list.length);
   const head = `<div class="seg abroad-view">${['news', 'players']
     .map((v) => `<button type="button" data-av="${v}" aria-pressed="${state.abroadView === v}">${esc(v === 'news' ? L.viewNews : L.viewPlayers)}</button>`)
-    .join('')}</div>`;
+    .join('')}</div><div class="abroad-actions"><button type="button" class="small-btn primary" data-act="add">${esc(t().addPlayerBtn)}</button><button type="button" class="small-btn" data-act="manage">${esc(t().editList)}</button></div>`;
   if (state.abroadView === 'news') {
     // the 5 with the most news in the last 24h (the selected one stays visible) + a button for everyone
     const since = Date.now() - 24 * 3600e3;
@@ -2129,11 +2154,63 @@ $('notifForm').addEventListener('click', (e) => {
   if (e.target.id === 'nTest') showNotification(t().appName, t().notif.testBody, location.href, 'test');
 });
 
+// ---------- 🛡️ admin mode (src/adminops.js) ----------
+// The admin's browser keeps a private ECDSA key that it cannot export (IndexedDB) and signs every change with it. The collector holds only the
+// public key (repository variable ADMIN_PUBKEY). The feedback channel is public, so nothing secret ever goes through it. Editors can only suggest.
+const admin = { pair: null, pub: '', id: '', loaded: false };
+const adminDb = () => new Promise((ok, no) => { const r = indexedDB.open('sr-admin', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const adminStore = async (mode, fn) => { const db = await adminDb(); return new Promise((ok, no) => { const tx = db.transaction('k', mode); const q = fn(tx.objectStore('k')); tx.oncomplete = () => ok(q?.result); tx.onerror = () => no(tx.error); }); };
+const b64 = (buf, url) => { const s = btoa(String.fromCharCode(...new Uint8Array(buf))); return url ? s.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : s; };
+const hex = (u8) => [...u8].map((x) => x.toString(16).padStart(2, '0')).join('');
+const adminKeyId = async (pub) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pub.trim())))).slice(0, 12);
+async function adminLoad() {
+  try {
+    admin.pair = (await adminStore('readonly', (s) => s.get('pair'))) || null;
+    if (admin.pair) { admin.pub = b64(await crypto.subtle.exportKey('spki', admin.pair.publicKey)); admin.id = await adminKeyId(admin.pub); }
+  } catch { admin.pair = null; }
+  admin.loaded = true;
+}
+async function adminCreate() {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']); // not extractable: the private key never leaves this browser
+  await adminStore('readwrite', (s) => s.put(pair, 'pair'));
+  await adminLoad();
+}
+async function adminDisconnect() { try { await adminStore('readwrite', (s) => s.delete('pair')); } catch {} Object.assign(admin, { pair: null, pub: '', id: '' }); }
+// connected = this device's key is the one the collector was given
+const adminOn = () => !!admin.pair && !!state.health?.adminKeyId && admin.id === state.health.adminKeyId;
+// ops: [{ op: 'add' | 'move' | 'remove' | 'approve' | 'reject' | 'undo', ... }], sent in signed messages of up to 4 (the channel carries about 4 KB a message)
+async function adminSend(ops) {
+  let sent = 0;
+  for (let i = 0; i < ops.length; i += 4) {
+    const body = JSON.stringify({ v: 1, ts: Date.now(), nonce: hex(crypto.getRandomValues(new Uint8Array(12))), ops: ops.slice(i, i + 4) });
+    const sig = b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, admin.pair.privateKey, new TextEncoder().encode(body)), true);
+    await sendFeedback({ type: 'admin', body, sig });
+    sent++;
+  }
+  return sent;
+}
+// a suggestion message ({ type: 'athlete', kind, … }) as an admin operation
+const adminOp = (m) => ({ op: m.kind === 'move' ? 'move' : m.kind === 'remove' ? 'remove' : 'add', name: m.name, name_he: m.name_he || '', team: m.team || '', team_he: m.team_he || '', country: m.country, sport: m.sport, role: m.role });
+// one place decides: admin mode → applied by the collector from the signature; otherwise a suggestion the admin approves
+const sendAth = (m) => (adminOn() ? adminSend([adminOp(m)]) : sendFeedback(m));
+const listPending = () => (state.health?.athleteRequests || []).filter((r) => r.status === 'pending').length;
+
+function parseBulk(text, defaults) {
+  const rows = [], bad = [];
+  for (const line of text.split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) {
+    const [name = '', team = '', name_he = '', team_he = ''] = line.split(/\s*[,\t|;]\s*/);
+    if (name.includes(' ') && /[a-z]/i.test(name) && team.length >= 2) rows.push({ name: name.slice(0, 60), team: team.slice(0, 60), name_he: name_he.slice(0, 60), team_he: team_he.slice(0, 60), ...defaults });
+    else bad.push(line);
+  }
+  return { rows, bad };
+}
+
 // ---------- Israelis-abroad list editor ----------
 const SPORTS = ['football', 'basketball'];
 let editor = { editable: false, rows: [] };
 
-async function openListEditor() {
+async function openListEditor(opts = {}) {
+  if (!admin.loaded) await adminLoad();
   if (!state.health) loadHealth().then(() => $('listDialog').open && !editor.editable && renderListEditor()); // editors' suggestions (sources.json)
   editor = { editable: false, rows: (state.athletes?.athletes || []).map((a) => ({ ...a })) };
   try {
@@ -2143,16 +2220,27 @@ async function openListEditor() {
       editor = { editable: true, rows: j.athletes };
     }
   } catch {}
+  if (opts.remove) {
+    const i = editor.rows.findIndex((r) => r.name === opts.remove);
+    if (i >= 0 && !editor.editable) editor.edit = { kind: 'remove', name: editor.rows[i].name, name_he: editor.rows[i].name_he, country: editor.rows[i].country };
+    else if (i >= 0 && !confirm(t().list.removeCard + ': ' + opts.remove + '?')) return;
+    else if (i >= 0) editor.rows.splice(i, 1);
+  }
+  if (opts.add) {
+    if (editor.editable) editor.rows.unshift({ name: '', name_he: '', team: '', team_he: '', country: 'england', sport: 'football', alt: [], team_alt: [] });
+    else editor.propOpen = true;
+  }
   renderListEditor();
-  $('listDialog').showModal();
+  if (!$('listDialog').open) $('listDialog').showModal();
+  if (opts.add) ($('listBody').querySelector('[data-p="name"]') || $('listBody').querySelector('input'))?.focus();
 }
 
 // Daily limits per device, the same as the collector's (src/feedback.js): over them a message is lost, so the page
 // says so instead of sending
 const DAILY_LIMIT = { athlete: 20, source: 5 };
 const sentToday = (type) => { const v = store.get(`sent-${type}`, {}); return v.day === new Date().toISOString().slice(0, 10) ? v.n : 0; };
-const countSent = (type) => store.set(`sent-${type}`, { day: new Date().toISOString().slice(0, 10), n: sentToday(type) + 1 });
-const overLimit = (type) => sentToday(type) >= DAILY_LIMIT[type];
+const countSent = (type) => adminOn() || store.set(`sent-${type}`, { day: new Date().toISOString().slice(0, 10), n: sentToday(type) + 1 });
+const overLimit = (type) => !adminOn() && sentToday(type) >= DAILY_LIMIT[type];
 
 // ✈️ On the live site: suggest a player / coach (the admin approves in Telegram, src/userathletes.js)
 const athKey = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -2180,7 +2268,7 @@ function proposeBlock(countries, sugs) {
           : `<label><span>${esc(L.reason)}</span><input data-e="note" value="${esc(ed.note || '')}" dir="auto"></label>`}
         <label><span>${esc(L.by)}</span><input data-e="by" value="${esc(ed.by ?? store.get('editorName', ''))}" dir="auto"></label>
         <p class="warn" id="editMsg" hidden></p>
-        <div class="row-foot"><button type="button" class="small-btn" id="editCancel">${esc(L.editCancel)}</button><button type="button" class="small-btn primary" id="editSend">${esc(L.propSend)}</button></div>
+        <div class="row-foot"><button type="button" class="small-btn" id="editCancel">${esc(L.editCancel)}</button><button type="button" class="small-btn primary" id="editSend">${esc(adminOn() ? L.propSendAdmin : L.propSend)}</button></div>
       </fieldset>`
     : '';
   const form = ed ? editForm : editor.propOpen
@@ -2197,16 +2285,35 @@ function proposeBlock(countries, sugs) {
         <label><span>${esc(L.by)}</span><input data-p="by" value="${esc(p.by ?? store.get('editorName', ''))}" dir="auto"></label>
         <p class="muted" id="propKnown" ${athleteKnown(p.name) || athleteKnown(p.name_he) ? '' : 'hidden'}>${esc(L.propKnown)}</p>
         <p class="warn" id="propMsg" hidden></p>
-        <div class="row-foot"><button type="button" class="small-btn primary" id="propSend">${esc(L.propSend)}</button></div>
+        <div class="row-foot"><button type="button" class="small-btn primary" id="propSend">${esc(adminOn() ? L.propSendAdmin : L.propSend)}</button></div>
       </fieldset>`
-    : `<p><button type="button" class="small-btn primary" id="propOpen">${esc(L.propOpen)}</button></p>`;
+    : `<p><button type="button" class="small-btn primary" id="propOpen">${esc(adminOn() ? L.propOpenAdmin : L.propOpen)}</button></p>`;
   const sugList = newSugs.length
     ? `<div class="sug-box"><h4>${esc(L.sugTitle)}</h4><ul>${newSugs.map((g) => `<li><span dir="auto">${esc((g.type === 'moved' ? L.sugMoved(state.ui === 'he' && g.name_he ? g.name_he : g.name, g.from_he && state.ui === 'he' ? g.from_he : g.from, g.team) : g.type === 'returned' ? L.sugReturned(state.ui === 'he' && g.name_he ? g.name_he : g.name, g.team) : L.sugNew(state.ui === 'he' && g.name_he ? g.name_he : g.name, g.team)))}</span><span class="sug-btns"><button type="button" class="small-btn" data-sug-prop="${esc(g.key)}">${esc(L.sugPropose)}</button></span></li>`).join('')}</ul></div>`
     : '';
   const reqList = reqs.length
-    ? `<details ${reqs.some((r) => r.status === 'pending') ? 'open' : ''}><summary><b>${esc(L.requests)}</b> (${reqs.length})</summary><table class="sys-table">${reqs.map((r) => `<tr><td>${esc(L.reqStatus[r.status] || r.status)}</td><td dir="auto">${L.kindIcon[r.kind || 'add'] || ''} ${esc(state.ui === 'he' && r.name_he ? r.name_he : r.name)}${r.kind === 'remove' ? '' : ` · ${r.kind === 'move' && r.fromTeam ? `${esc(r.fromTeam)} → ` : ''}${esc(r.team)}`}${r.role === 'coach' ? ` · ${esc(L.coach)}` : ''}</td><td class="muted">${esc(ago(r.decided || r.at))}</td></tr>`).join('')}</table></details>`
+    ? `<details ${reqs.some((r) => r.status === 'pending') ? 'open' : ''}><summary><b>${esc(L.requests)}</b> (${reqs.length})</summary><table class="sys-table">${reqs.map((r) => `<tr><td>${esc(L.reqStatus[r.status] || r.status)}</td><td dir="auto">${L.kindIcon[r.kind || 'add'] || ''} ${esc(state.ui === 'he' && r.name_he ? r.name_he : r.name)}${r.kind === 'remove' ? '' : ` · ${r.kind === 'move' && r.fromTeam ? `${esc(r.fromTeam)} → ` : ''}${esc(r.team)}`}${r.role === 'coach' ? ` · ${esc(L.coach)}` : ''}</td><td class="muted">${esc(ago(r.decided || r.at))}</td>${adminOn() && r.id ? `<td class="adm-btns">${r.status === 'pending' ? `<button type="button" class="small-btn primary" data-adm="approve" data-id="${esc(r.id)}">${esc(L.approve)}</button><button type="button" class="small-btn" data-adm="reject" data-id="${esc(r.id)}">${esc(L.reject)}</button>` : r.status === 'approved' ? `<button type="button" class="small-btn" data-adm="undo" data-id="${esc(r.id)}">${esc(L.undo)}</button>` : ''}</td>` : ''}</tr>`).join('')}</table></details>`
     : '';
-  return form + sugList + reqList;
+  const bulk = ed || editor.propOpen ? '' : `<details class="bulk-box"><summary>${esc(L.bulkOpen)}</summary>
+      <p class="muted">${esc(L.bulkHint)}</p>
+      <textarea data-b="text" rows="5" dir="ltr" placeholder="Dor Peretz, Chelsea&#10;Ben Cohen, Lyon, בן כהן, ליון">${esc(editor.bulk?.text || '')}</textarea>
+      <div class="bulk-row"><label><span>${esc(L.country)}</span><select data-b="country">${opt(Object.entries(countries), editor.bulk?.country || 'england')}</select></label>
+      <label><span>${esc(L.sport)}</span><select data-b="sport">${opt(SPORTS.map((x) => [x, L[x]]), editor.bulk?.sport || 'football')}</select></label>
+      <button type="button" class="small-btn primary" id="bulkSend">${esc(L.bulkSend)}</button></div>
+      <p class="warn" id="bulkMsg" hidden></p></details>`;
+  return form + bulk + sugList + reqList;
+}
+
+function adminBox() {
+  const L = t().list;
+  if (editor.editable) return ''; // the PC version saves straight to the file
+  if (adminOn()) return `<p class="admin-on">${esc(L.adminOn)} <button type="button" class="small-btn" id="admOff">${esc(L.adminOff)}</button></p>`;
+  const body = !window.crypto?.subtle || !window.indexedDB ? `<p class="warn">${esc(L.adminNoCrypto)}</p>`
+    : !admin.pair ? `<p class="muted">${esc(L.adminHint)}</p><p><button type="button" class="small-btn" id="admCreate">${esc(L.adminCreate)}</button></p>`
+    : `<p class="muted">${esc(L.adminHint)}</p><label class="fld"><span>${esc(L.adminKeyLabel)}</span><textarea readonly rows="3" dir="ltr" id="admKey">${esc(admin.pub)}</textarea></label>
+       <ol class="muted">${L.adminSteps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+       <p><button type="button" class="small-btn" id="admCopy">${esc(L.adminCopy)}</button> <button type="button" class="small-btn" id="admCheck">${esc(L.adminCheck)}</button> <button type="button" class="small-btn" id="admOff">${esc(L.adminOff)}</button></p><p class="msg" id="admMsg" hidden></p>`;
+  return `<details class="admin-box" ${admin.pair ? 'open' : ''}><summary><b>${esc(L.adminTitle)}</b></summary>${body}</details>`;
 }
 
 function renderListEditor(msg = '') {
@@ -2248,7 +2355,8 @@ function renderListEditor(msg = '') {
   editor.sugs = sugs;
   $('listBody').innerHTML = `
     <h3>✈️ ${esc(L.title)}</h3>
-    ${editor.editable ? '' : `<p class="muted">${esc(L.readOnly)}</p>${proposeBlock(countries, sugs)}`}
+    ${adminBox()}
+    ${editor.editable ? '' : `<p class="muted">${esc(adminOn() ? L.adminOn : L.readOnly)}</p>${proposeBlock(countries, sugs)}`}
     ${sugBlock}`;
   $('listBody').innerHTML += `
     <div class="ath-list">${rows}</div>
@@ -2264,6 +2372,10 @@ function renderListEditor(msg = '') {
 $('listBody').addEventListener('input', (e) => {
   if (e.target.dataset.e) {
     editor.edit[e.target.dataset.e] = e.target.value;
+    return;
+  }
+  if (e.target.dataset.b) {
+    (editor.bulk ||= {})[e.target.dataset.b] = e.target.value;
     return;
   }
   const pk = e.target.dataset.p;
@@ -2318,10 +2430,10 @@ $('listBody').addEventListener('click', async (e) => {
     if (by) store.set('editorName', by);
     e.target.disabled = true;
     countSent('athlete');
-    await sendFeedback({ type: 'athlete', kind: ed.kind, name: ed.name, name_he: ed.name_he || '', team: (ed.team || '').trim().slice(0, 60), team_he: (ed.team_he || '').trim().slice(0, 60), country: ed.country, note: (ed.note || '').trim().slice(0, 200), by });
+    await sendAth({ type: 'athlete', kind: ed.kind, name: ed.name, name_he: ed.name_he || '', team: (ed.team || '').trim().slice(0, 60), team_he: (ed.team_he || '').trim().slice(0, 60), country: ed.country, note: (ed.note || '').trim().slice(0, 200), by });
     editor.edit = null;
     renderListEditor();
-    toast(L.editSent);
+    toast(adminOn() ? L.adminSent(1) : L.editSent);
   } else if (e.target.dataset.sugProp !== undefined) {
     const g = (editor.sugs || []).find((x) => x.key === e.target.dataset.sugProp);
     if (g && g.type !== 'new') {
@@ -2357,11 +2469,52 @@ $('listBody').addEventListener('click', async (e) => {
     }
     e.target.disabled = true;
     countSent('athlete');
-    await sendFeedback({ type: 'athlete', name: name.slice(0, 60), name_he: (p.name_he || '').trim().slice(0, 60), team: team.slice(0, 60), team_he: (p.team_he || '').trim().slice(0, 60), country: p.country, sport: p.sport, role: p.role, note: (p.note || '').trim().slice(0, 200), by });
+    await sendAth({ type: 'athlete', name: name.slice(0, 60), name_he: (p.name_he || '').trim().slice(0, 60), team: team.slice(0, 60), team_he: (p.team_he || '').trim().slice(0, 60), country: p.country, sport: p.sport, role: p.role, note: (p.note || '').trim().slice(0, 200), by });
     editor.prop = {};
     editor.propOpen = false;
     renderListEditor();
-    toast(L.propSent);
+    toast(adminOn() ? L.adminSent(1) : L.propSent);
+  } else if (e.target.id === 'admCreate') {
+    try { await adminCreate(); } catch { editor.msg = L.adminNoCrypto; }
+    renderListEditor();
+  } else if (e.target.id === 'admCopy') {
+    try { await navigator.clipboard.writeText(admin.pub); } catch { $('admKey')?.select(); }
+    toast(L.adminCopied);
+  } else if (e.target.id === 'admCheck') {
+    e.target.disabled = true;
+    await loadHealth();
+    renderListEditor();
+    if (!adminOn()) { $('admMsg').textContent = L.adminNotYet; $('admMsg').hidden = false; } else toast(L.adminConnected);
+  } else if (e.target.id === 'admOff') {
+    await adminDisconnect();
+    renderListEditor();
+  } else if (e.target.dataset.adm) {
+    e.target.disabled = true;
+    await adminSend([{ op: e.target.dataset.adm, id: e.target.dataset.id }]);
+    toast(L.adminSent(1));
+  } else if (e.target.id === 'bulkSend') {
+    const b = { country: 'england', sport: 'football', ...(editor.bulk || {}) };
+    const { rows, bad } = parseBulk(b.text || '', { country: b.country, sport: b.sport, role: 'player' });
+    const fresh = rows.filter((r) => !athleteKnown(r.name));
+    const msg = (m) => { $('bulkMsg').textContent = m; $('bulkMsg').hidden = false; };
+    if (!rows.length) return msg(bad.length ? L.bulkBad(bad.length) : L.bulkNone);
+    if (bad.length) return msg(L.bulkBad(bad.length));
+    e.target.disabled = true;
+    let n = 0;
+    if (adminOn()) {
+      if (fresh.length) await adminSend(fresh.map((r) => adminOp({ ...r, kind: 'add' })));
+      n = fresh.length;
+    } else {
+      for (const r of fresh) {
+        if (overLimit('athlete')) { toast(L.propLimit(DAILY_LIMIT.athlete)); break; }
+        countSent('athlete');
+        await sendFeedback({ type: 'athlete', ...r, note: '', by: (store.get('editorName', '') || '').slice(0, 30) });
+        n++;
+      }
+    }
+    editor.bulk = null;
+    renderListEditor();
+    toast(adminOn() ? L.adminSent(n) : L.bulkDone(n, rows.length - fresh.length));
   } else if (e.target.id === 'closeList') {
     $('listDialog').close();
   } else if (e.target.id === 'saveList') {
@@ -2457,7 +2610,17 @@ $('teamSeg').addEventListener('click', (e) => {
   store.set('teamNews', state.teamNews);
   renderChrome(); renderList();
 });
-$('editListBtn').addEventListener('click', openListEditor);
+$('editListBtn').addEventListener('click', () => openListEditor());
+$('addAthleteBtn').addEventListener('click', () => openListEditor({ add: true }));
+// players panel buttons (capture phase: the card itself opens the player on click)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-act]');
+  if (!b) return;
+  e.stopPropagation();
+  if (b.dataset.act === 'add') openListEditor({ add: true });
+  else if (b.dataset.act === 'manage') openListEditor();
+  else if (b.dataset.act === 'rm') openListEditor({ remove: b.dataset.name });
+}, true);
 function recordOpen(e) {
   const a = e.target.closest('a[href]');
   const holder = a && e.target.closest('[data-id]');

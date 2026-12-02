@@ -1040,3 +1040,14 @@ body.v2 .c-rich { display: grid; gap: 8px; }
 .c-rich .rk-rumor { color: var(--muted); border-style: dashed; }
 .c-rich .c-conf { display: grid; gap: 2px; padding: 6px 10px; border: 1px solid var(--line); border-inline-start: 3px solid #c0392b; border-radius: 3px; font-size: 13px; line-height: 1.5; }
 .c-rich .c-srcs a { color: inherit; }
+
+/* Israelis-abroad list: visible add / manage buttons, card remove, admin mode */
+.abroad-actions { display: inline-flex; gap: 8px; margin-inline-start: 10px; vertical-align: middle; flex-wrap: wrap; }
+.pcard header { position: relative; }
+.pc-x { border: 0; background: transparent; color: var(--muted, #888); font-size: 14px; cursor: pointer; padding: 2px 6px; border-radius: 6px; line-height: 1; }
+.pc-x:hover { background: rgba(200, 50, 50, .15); color: #c33; }
+.admin-box, .bulk-box { margin: 10px 0; padding: 8px 10px; border: 1px solid var(--line, #ddd); border-radius: 10px; }
+.admin-on { color: var(--il, #1a7f37); font-weight: 700; }
+.admin-box textarea, .bulk-box textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 12px; }
+.bulk-row { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin-top: 6px; }
+.adm-btns { white-space: nowrap; }
