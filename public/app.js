@@ -3167,8 +3167,11 @@ $('topicForm').addEventListener('click', (e) => {
   loadVotes().then(() => renderList());
   setInterval(loadVotes, 5 * 60 * 1000);
   setInterval(loadAthletes, 10 * 60 * 1000);
-  Learn.sync().then(() => state.tab === 'foryou' && renderList());
-  setInterval(() => Learn.sync(), 3 * 60 * 1000);
+  const isLocalHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(location.hostname);
+  if (isLocalHost) {
+    Learn.sync().then(() => state.tab === 'foryou' && renderList());
+    setInterval(() => Learn.sync(), 3 * 60 * 1000);
+  }
   setInterval(() => { renderStatus(); tickTimes(); }, 20 * 1000);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

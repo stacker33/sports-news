@@ -49,3 +49,13 @@ jobs:
         with:
           path: .watchdog
           key: watchdog-${{ github.run_id }}
+
+      # Keep only the newest 3 watchdog cache entries (runs every 15 min = 96/day without cleanup)
+      - name: Delete older watchdog state copies from the Actions cache
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --repo "${{ github.repository }}" --key watchdog- --sort created_at --order desc --limit 100 --json id --jq '.[3:][].id' \
+            | xargs -r -n1 gh cache delete --repo "${{ github.repository }}"

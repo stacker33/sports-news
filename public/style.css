@@ -912,7 +912,9 @@ body.v2 .dlg input, body.v2 .dlg textarea, body.v2 .dlg select { border-radius: 
   body.v2 .c-when b { font-size: 13px; }
   body.v2 .c-new { order: 2; margin-inline-start: auto; font-size: 0; }
   body.v2 .c-new + .c-when, body.v2 .c-new ~ .c-when { margin-inline-start: 6px; }
-  body.v2 .c-labels { display: none; }
+  body.v2 .c-labels { display: flex; flex-wrap: wrap; gap: 4px; }
+  body.v2 .c-labels .lb--topic, body.v2 .c-labels .lb--sport { display: none; }
+  body.v2 .c-labels:not(:has(.lb:not(.lb--topic):not(.lb--sport))) { display: none; }
   body.v2 .v2card h2 { font-size: 17px; line-height: 1.35; }
   body.v2 .v2card .orig { font-size: 12px; }
   body.v2 .c-sum { font-size: 13px; margin-top: 0; }

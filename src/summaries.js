@@ -87,18 +87,25 @@ export async function fillSummaries(stories, cache, { maxFetch = 8, now = Date.n
     if (pick) todo.push([s, pick]);
   }
   let fetched = 0;
-  for (const [s, m] of todo.slice(0, maxFetch)) {
-    try {
-      const url = m.google ? await decodeGoogle(m.link) : m.link;
-      const text = url ? shorten(await pageSummary(url), m.title) : '';
-      cache[m.id] = { text, url: m.google ? url : undefined, at: now };
-      if (text) s.sum = { text, lang: m.lang, id: m.id };
-      if (url && m.google) s.realLink = url;
-      fetched++;
-    } catch (e) {
-      cache[m.id] = { text: '', at: now };
-      if (/HTTP (429|403)/.test(e.message)) break; // Google is rate-limiting: stop for this run
+  let rateLimited = false;
+  const queue = todo.slice(0, maxFetch);
+  let idx = 0;
+  const workers = Array.from({ length: Math.min(3, queue.length) }, async () => {
+    while (idx < queue.length && !rateLimited) {
+      const [s, m] = queue[idx++];
+      try {
+        const url = m.google ? await decodeGoogle(m.link) : m.link;
+        const text = url ? shorten(await pageSummary(url), m.title) : '';
+        cache[m.id] = { text, url: m.google ? url : undefined, at: now };
+        if (text) s.sum = { text, lang: m.lang, id: m.id };
+        if (url && m.google) s.realLink = url;
+        fetched++;
+      } catch (e) {
+        cache[m.id] = { text: '', at: now };
+        if (/HTTP (429|403)/.test(e.message)) { rateLimited = true; break; } // Google is rate-limiting: stop for this run
+      }
     }
-  }
+  });
+  await Promise.all(workers);
   return fetched;
 }

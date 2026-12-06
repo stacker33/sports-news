@@ -847,12 +847,20 @@ export function applySignals(s, signals, tokOf = tokens) {
   }
   if (trending) boost *= 1 + Math.min(0.6, Math.log10(Math.max(trending.traffic, 10)) / 8);
 
-  // Reddit hot lists: similar headline near the top
+  // Reddit hot lists: similar headline near the top (must share at least one non-generic token or tagged entity)
+  const REDDIT_GENERIC = new Set(['contract', 'signs', 'signed', 'signing', 'coach', 'manager', 'new', 'deal', 'win', 'wins', 'won', 'loss', 'game', 'match', 'team', 'club', 'season', 'league', 'player', 'players', 'goal', 'goals', 'injury', 'injured', 'transfer', 'report', 'official', 'update', 'first', 'after', 'against', 'title', 'cup', 'final']);
   let reddit = null;
   for (const r of signals.reddit || []) {
     const t2 = tokOf(r.title);
     const shared = overlap(t2, tok);
-    if (shared >= 3 && shared / Math.min(t2.size, tok.size) >= 0.5 && (!reddit || r.rank < reddit.rank)) reddit = { rank: r.rank, sub: r.sub };
+    if (shared < 3 || shared / Math.min(t2.size, tok.size) < 0.5) continue;
+    let specific = false;
+    for (const w of t2) if (tok.has(w) && !REDDIT_GENERIC.has(w)) { specific = true; break; }
+    if (!specific) {
+      const rt = r.title.toLowerCase();
+      specific = (s.tags || []).some((g) => g.k !== 'comp' && g.en && g.en.length >= 4 && rt.includes(g.en.toLowerCase()));
+    }
+    if (specific && (!reddit || r.rank < reddit.rank)) reddit = { rank: r.rank, sub: r.sub };
   }
   if (reddit) boost *= 1 + (31 - reddit.rank) / 60;
 
