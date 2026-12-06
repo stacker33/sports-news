@@ -43,6 +43,9 @@ test('junk publishers, stats/profile pages, and Live->חי translation fix', asy
   ]) assert.ok(JUNK_TITLE.test(t), t);
   assert.ok(!JUNK_TITLE.test('Real Madrid beat Barcelona 3-1 in El Clasico'));
   assert.ok(!JUNK_TITLE.test('Player profile: how Haaland became a star'));
+  // a "Football | …" section prefix on a real headline is not a stats widget (the widget is only "Sport | A vs. B")
+  for (const t of ['Football | Arsenal vs Chelsea: Gunners win', 'Basketball | Maccabi vs Real Madrid | Preview and lineups', 'Football | Arsenal vs Chelsea preview: Arteta confirms the line-up']) assert.ok(!JUNK_TITLE.test(t), t);
+  assert.ok(JUNK_TITLE.test('Football | Arsenal vs Chelsea'));
 
   assert.equal(fixSportsHe('חיות: ריאל מדריד נגד ברצלונה', 'LIVE: Real Madrid vs Barcelona'), 'חי: ריאל מדריד נגד ברצלונה');
   assert.equal(fixSportsHe('ריאל מדריד נגד ברצלונה - שידור חיות', 'Real Madrid vs Barcelona live stream'), 'ריאל מדריד נגד ברצלונה - שידור חי');
