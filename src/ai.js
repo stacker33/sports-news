@@ -17,6 +17,7 @@
 //   Hebrew, or an empty field is rejected and retried later.
 
 import { RICH_MIN_SOURCES, RICH_ADDON, relevantMembers, selectSources, sourcesBlock, validateRich, withNumericConflicts, signature, shouldRefresh, richRecord, richForUi } from './storysum.js';
+import { itemRole, citedCompetitor } from './roles.js';
 
 const BASE_URL = (process.env.AI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai').replace(/\/$/, '');
 const ENDPOINT = `${BASE_URL}/chat/completions`;
@@ -162,6 +163,8 @@ function namesLine(s, heName) {
 export function storyInput(s, sums, heName) {
   const seen = new Set();
   const heads = [];
+  const memberIds = new Set((s._members || []).map((m) => m.id));
+  const mainTitle = s._members?.some((m) => m.title === s.title) ? s.title : s.fv?.title || s._members?.[0]?.title || s.title;
   for (const m of [...s._members].sort((a, b) => b.weight - a.weight)) {
     const key = m.title.toLowerCase();
     if (seen.has(key)) continue;
@@ -169,15 +172,17 @@ export function storyInput(s, sums, heName) {
     heads.push(`[${m.lang}] ${m.publisher}: ${clip(m.title, 200)}`);
     if (heads.length >= 6) break;
   }
-  const descs = [...new Set([s.sum?.text, ...s._members.map((m) => m.summary), ...s._members.map((m) => sums[m.id]?.text)].filter((t) => t && t.length > 40))]
+  const ownSum = s.sum?.text && (!s.sum.id || memberIds.has(s.sum.id)) ? s.sum.text : null;
+  const descs = [...new Set([ownSum, ...s._members.map((m) => m.summary), ...s._members.map((m) => sums[m.id]?.text)].filter((t) => t && t.length > 40))]
     .slice(0, 3)
     .map((t) => clip(t, 320));
-  return `Main headline: ${clip(s.title, 200)}\nHeadlines:\n${heads.join('\n')}${descs.length ? `\nDescriptions:\n${descs.join('\n')}` : ''}${namesLine(s, heName)}`;
+  return `Main headline: ${clip(mainTitle, 200)}\nHeadlines:\n${heads.join('\n')}${descs.length ? `\nDescriptions:\n${descs.join('\n')}` : ''}${namesLine(s, heName)}`;
 }
 
 // Input of a multi-outlet story: the headline, the names, and the chosen sources with their stable ids (src/storysum.js)
 function richInput(s, selection, heName) {
-  return `Main headline: ${clip(s.title, 200)}\nSources (${selection.sel.length} of ${selection.total} outlets; headlines and feed descriptions only):\n${sourcesBlock(selection)}${namesLine(s, heName)}`;
+  const mainTitle = selection.sel?.some((x) => x.m.title === s.title) ? s.title : s.fv?.title || selection.sel?.[0]?.m.title || s.title;
+  return `Main headline: ${clip(mainTitle, 200)}\nSources (${selection.sel.length} of ${selection.total} outlets; headlines and feed descriptions only):\n${sourcesBlock(selection)}${namesLine(s, heName)}`;
 }
 
 // The story's earliest article: stays the same while the lead article changes
@@ -268,9 +273,20 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
   const tracked = (p, fn) => fn().then((v) => { pathOk(p); return v; }, (e) => { pathFailed(p, e); throw e; });
   // The sources of a multi-outlet story are first cleaned (src/storysum.js): pages of another match or sport are never sent to a model
   // (summaries or cards), and a story whose sources are too mixed to be one development is left as it is (its earlier summary stays).
+  // Exclude Israeli sports competitors (ONE, Walla, Ynet, Sport1) and foreign echoes citing them from AI summary input
+  // whenever a story has at least one clean non-competitor source, so competitor wording never leaks onto foreign tabs.
+  const nonComp = (members = []) => {
+    const clean = members.filter((m) => (m._r || itemRole(m)) !== 'competitor' && !(m._cc || citedCompetitor(m)));
+    if (clean.length) return clean;
+    const nonDirect = members.filter((m) => (m._r || itemRole(m)) !== 'competitor');
+    return nonDirect.length ? nonDirect : members;
+  };
   const sels = new Map();
-  const selOf = (s) => sels.get(s) || sels.set(s, selectSources(s._members, sums)).get(s);
-  const cleanMembers = (s) => (RICH && s.sourceCount >= RICH_MIN_SOURCES ? relevantMembers(s._members, selOf(s)) : s._members);
+  const selOf = (s) => sels.get(s) || sels.set(s, selectSources(nonComp(s._members), sums)).get(s);
+  const cleanMembers = (s) => {
+    const base = nonComp(s._members);
+    return RICH && s.sourceCount >= RICH_MIN_SOURCES ? relevantMembers(base, selOf(s)) : base;
+  };
   const token = process.env.AI_API_KEY;
   if (!token) st.error = 'no AI_API_KEY secret';
   const room = () => token && st.used < DAILY_CAP && st.hourly.length < PER_HOUR && !(st.cooldownUntil > now);
@@ -408,7 +424,7 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
       if (RICH) for (const s of need) if (s.sourceCount >= RICH_MIN_SOURCES) { const x = selOf(s); if (x.sel.length >= 2) sel.set(s, x); }
       const updated = new Set(); // stories whose summary was really replaced in this run
       if (need.length) {
-        const out = await tracked('summaries', () => call(SYSTEM + (RICH ? WORDING : '') + (sel.size ? RICH_ADDON : '') + style, need.map((s, i) => `### id: s${i}\n${sel.has(s) ? richInput(s, sel.get(s), heName) : storyInput(RICH ? { ...s, _members: cleanMembers(s) } : s, sums, heName)}`).join('\n\n'), true));
+        const out = await tracked('summaries', () => call(SYSTEM + (RICH ? WORDING : '') + (sel.size ? RICH_ADDON : '') + style, need.map((s, i) => `### id: s${i}\n${sel.has(s) ? richInput(s, sel.get(s), heName) : storyInput({ ...s, _members: cleanMembers(s) }, sums, heName)}`).join('\n\n'), true));
         for (const r of out.stories || []) for (const k of ['title_he', 'summary_he', 'summary_en']) if (r[k]) r[k] = clean(r[k]);
         for (const r of out.stories || []) {
           const s = need[Number(String(r.id).replace(/\D/g, ''))];

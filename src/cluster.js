@@ -353,7 +353,7 @@ export function buildStory(members, now) {
     t: displayTitles(lead, members),
     langs: [...new Set(members.map((m) => m.lang))],
     rival: members.find((m) => m.rival)?.rival || null,
-    social: [...new Set(members.filter((m) => m.social).map((m) => m.publisher))],
+    social: [...new Set(members.filter((m) => m.social && m.reporter !== false).map((m) => m.publisher))],
     ...(members.some((m) => m.reporter) ? { reporter: true } : {}),
     ...(members.some((m) => m.official) ? { official: true } : {}),
     video: members.filter((m) => m.video).sort((a, b) => (a.video === 'press' ? 0 : 1) - (b.video === 'press' ? 0 : 1))[0]?.link || null,
@@ -371,7 +371,15 @@ export function buildStory(members, now) {
     why: topReason(members),
     top,
     sourceCount: distinct.length,
-    sources: distinct.slice(0, 15).map((m) => ({ name: m.publisher, title: m.title, link: m.link, lang: m.lang, published: m.published, unknown: !!m.dateUnknown, social: !!m.social })),
+    sources: (() => {
+      const top15 = distinct.slice(0, 15);
+      const nonHe = distinct.slice(15).filter((m) => m.lang !== 'he' && !/[֐-׿]/.test(m.publisher || ''));
+      if (nonHe.length && top15.filter((m) => m.lang !== 'he' && !/[֐-׿]/.test(m.publisher || '')).length < 3) {
+        const keepNonHe = nonHe.slice(0, 3);
+        top15.splice(15 - keepNonHe.length, keepNonHe.length, ...keepNonHe);
+      }
+      return top15.map((m) => ({ name: m.publisher, title: m.title, link: m.link, lang: m.lang, published: m.published, unknown: !!m.dateUnknown, social: !!(m.social && m.reporter !== false) }));
+    })(),
     first,
     dateUnknown: dated.length === 0,
     seen: Math.min(...members.map((m) => m.seen ?? m.published)),

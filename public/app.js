@@ -648,8 +648,16 @@ function foreignOnly(s) {
   const src = s.sources || [];
   if (!src.some((x) => x.o === 'il')) return s;
   const keep = src.filter((x) => x.o !== 'il');
-  if (!s.fv || !keep.length) return null;
-  const v = { ...s, ...s.fv, sources: keep, cov: s.cov ? { ...s.cov, comp: [] } : s.cov, realLink: undefined, sum: s.ai?.he?.sum ? s.sum : undefined };
+  const extra = !keep.length ? (s.tl || []).filter((x) => x.o && x.o !== 'il') : [];
+  const foreignSrc = keep.length
+    ? keep
+    : extra.length
+      ? extra
+      : s.fv
+        ? [{ name: s.ev?.lead?.origin === 'foreign' ? s.ev.lead.name : '', title: s.fv.title, link: s.fv.link, published: s.first, o: 'foreign' }]
+        : [];
+  if (!s.fv || !foreignSrc.length) return null;
+  const v = { ...s, ...s.fv, sources: foreignSrc, cov: s.cov ? { ...s.cov, comp: [] } : s.cov, realLink: undefined, sum: s.ai?.he?.sum ? s.sum : undefined };
   delete v.fv;
   return v;
 }
@@ -1176,7 +1184,9 @@ function cardHtmlV2(s, fresh) {
   // labels, at most 3: scoop (reporter) · hot · sport on mixed tabs · topics
   const mixed = state.tab === 'top' || state.tab === 'mytopics';
   const reporter = (s.social || []).find((p) => !/[א-ת]/.test(p));
+  const citesComp = state.tab !== 'ilmon' ? s.ev?.citesComp : null;
   const labels = [
+    citesComp ? `<span class="lb lb--warn" title="${esc(he ? `הדיווח הזר מצטט מתחרה ישראלי (${citesComp}) — אין להעתיק או לייחס ללא מקור עצמאי` : `Foreign report cites Israeli competitor (${citesComp})`)}">${esc(he ? `⚠️ מצטט את ${citesComp}` : `⚠️ Cites ${citesComp}`)}</span>` : '',
     s.routine ? `<span class="lb lb--local" title="${esc(he ? 'חדשות שגרתיות של ליגה במעקב: מוצג נמוך יותר' : 'Routine news of a followed league: shown lower')}">${he ? 'שגרה' : 'Routine'}</span>` : '',
     s.found && state.tab === 'mytopics' ? `<span class="lb lb--found" title="${esc(he ? 'הרדאר מצא את זה בחיפוש של הנושא' : "Found by the topic's web search")}">${he ? 'נמצא בחיפוש' : 'From search'}</span>` : '',
     s.local ? `<span class="lb lb--local" title="${esc(he ? 'ליגה מקומית — מוצג נמוך ברשימה' : 'Local league — shown lower')}">${he ? 'מקומי' : 'Local'}</span>` : '',
@@ -2796,15 +2806,24 @@ function s5Badge(s) {
   if (s.cov?.s5 === 'unavailable') return '';
   return s.big || s.sourceCount >= 3 ? `<span class="badge s5 not" title="${esc(L.s5NotTip(state.data ? ago(state.data.generatedAt) : ''))}">${esc(L.s5Not)}</span>` : '';
 }
-// Hebrew text for the site's editing system: headline, summary, source
+// Hebrew text for the site's editing system: headline, summary, primary source + report time
 function editorText(s) {
   const title = (s.lang === 'he' ? s.title : s.ai?.he?.title || s.t?.he?.title) || s.title;
   const sum = s.ai?.he?.sum || s.sum?.he || (s.sum?.lang === 'he' ? s.sum.text : '') || '';
-  const src = s.sources[0] || { name: '', link: s.link };
+  const allSrc = [...(s.sources || []), ...(s.tl || [])];
+  const l = leadOf(s);
+  const cleanLead = l && (state.tab === 'ilmon' || (l.origin !== 'il' && !l.cc)) ? l : null;
+  const leadSrc = cleanLead
+    ? allSrc.find((x) => x.link === cleanLead.link) || { name: cleanLead.name, link: cleanLead.link, published: !s.dateUnknown ? s.first : null }
+    : allSrc.find((x) => (state.tab === 'ilmon' || x.o !== 'il') && !x.cc) || s.sources[0] || { name: '', link: s.link };
+  const attribName = s.ev?.attrib && cleanLead?.status === 'cites-uncollected' && s.ev.attrib !== leadSrc.name ? `${s.ev.attrib} (דרך ${leadSrc.name})` : leadSrc.name;
+  const when = leadSrc.published && !leadSrc.unknown ? ` (${hhmm(leadSrc.published)})` : !s.dateUnknown && s.first ? ` (${hhmm(s.first)})` : '';
+  const warn = state.tab !== 'ilmon' && s.ev?.citesComp ? `⚠️ שימו לב: הדיווח מתבסס על ${s.ev.citesComp} — אין להשתמש ללא מקור עצמאי\n\n` : '';
   const orig = s.lang !== 'he' && s.title !== title ? `\n(${s.title})` : '';
   const facts = (s.ai?.he?.facts || []).map((f) => `• ${f}`).join('\n');
   const quotes = (s.ai?.he?.quotes || []).map((q) => `״${q.he}״ — ${q.who}`).join('\n');
-  return { title, text: `${title}${orig}\n\n${sum ? sum + '\n\n' : ''}${facts ? facts + '\n\n' : ''}${quotes ? quotes + '\n\n' : ''}${t().source}: ${src.name} | ${s.realLink || src.link || s.link}` };
+  const bestLink = cleanLead ? cleanLead.link : s.realLink || leadSrc.link || s.link;
+  return { title, text: `${warn}${title}${orig}\n\n${sum ? sum + '\n\n' : ''}${facts ? facts + '\n\n' : ''}${quotes ? quotes + '\n\n' : ''}${t().source}: ${attribName}${when} | ${bestLink}` };
 }
 $('s5Filter').addEventListener('click', () => {
   state.notS5 = !state.notS5;

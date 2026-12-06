@@ -2,7 +2,8 @@
 // No network: pure functions on synthetic stories.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { itemOrigin, itemRole, citedBy, storyEvidence, storyCoverage, coverageLabel, sport5Check, storyViews } from '../src/roles.js';
+import { itemOrigin, itemRole, citedBy, citedCompetitor, storyEvidence, storyCoverage, coverageLabel, sport5Check, storyViews } from '../src/roles.js';
+import { storyInput } from '../src/ai.js';
 import { editorialRank, feedbackAdjust } from '../src/rank.js';
 import { SOURCES } from '../config/sources.js';
 
@@ -161,4 +162,46 @@ test('a Hebrew-language article counts as an Israeli site even under a Latin sit
   assert.equal(itemOrigin(item('Sport1 IL', 'הניע בעוצמה: אבדיה הוביל את פורטלנד')).origin, 'il');
   assert.equal(itemOrigin({ ...item('Some Portal', 'x'), lang: 'he' }).origin, 'il');
   assert.equal(itemOrigin(item('Marca', 'Avdija lidera a Portland')).origin, 'foreign');
+});
+
+test('Sport5 competitor rules: secondary foreign citations of ONE/Walla/Ynet flagged, allowed general press distinguished, outlet Bluesky not reporter', () => {
+  // Foreign outlets citing Israeli sports competitors are caught across languages
+  assert.equal(citedCompetitor(item('Eurohoops', 'Maccabi eyes guard, according to Israeli outlet ONE')), 'ONE');
+  assert.equal(citedCompetitor(item('AS', 'El Real Madrid sigue a Gloukh, según el portal israelí ONE')), 'ONE');
+  assert.equal(citedCompetitor(item('Sportando', 'Hapoel close to deal via Walla Sport')), 'Walla');
+  assert.equal(citedCompetitor(item('BasketNews', 'Reported by Ynet: coach to stay')), 'Ynet');
+  // Ordinary English "one" never triggers false positives
+  assert.equal(citedCompetitor(item('Sky Sports', 'According to one source close to the club, talks continue')), null);
+  assert.equal(citedCompetitor(item('BBC', 'Guardiola says Haaland is one of the best via Sky')), null);
+
+  // When all foreign reports cite ONE, storyEvidence sets citesComp = 'ONE'; when a clean foreign source exists, clean wins lead
+  const echoOnly = storyEvidence({ _members: [item('Eurohoops', 'According to Israeli portal ONE, Maccabi signs center')] });
+  assert.equal(echoOnly.citesComp, 'ONE');
+  assert.equal(echoOnly.lead.cc, 'ONE');
+
+  const mixedClean = storyEvidence({
+    _members: [
+      item('Eurohoops', 'According to Israeli portal ONE, Maccabi signs center', { published: now - 4 * 3600e3 }),
+      item('Marca', 'El Maccabi ficha a un pívot', { published: now - 3 * 3600e3 }),
+    ],
+  });
+  assert.equal(mixedClean.citesComp, undefined);
+  assert.equal(mixedClean.lead.name, 'Marca');
+
+  // N12 and financial press are il-general, not sports-tabloid competitors
+  assert.equal(itemRole(item('N12', 'x')), 'il-general');
+  assert.equal(itemRole(item('Globes', 'x')), 'il-general');
+  assert.equal(itemRole(item('Calcalist', 'x')), 'il-general');
+  assert.equal(itemRole(item('Walla', 'x')), 'competitor');
+  assert.equal(itemRole(item('Ynet', 'x')), 'competitor');
+
+  // Outlet social accounts (reporter: false) are foreign-press, not personal scoop reporters
+  assert.equal(itemRole({ ...item('BBC Sport', 'x'), social: true, reporter: false }, { reporter: false }), 'foreign-press');
+
+  // storyInput does not leak ONE's summary/headline when filtered through clean non-competitor members
+  const marca = { id: 'm1', publisher: 'Marca', lang: 'es', weight: 2, title: 'Gloukh brilla en el Ajax', summary: 'El mediapunta marcó dos goles en Ámsterdam.' };
+  const one = { id: 'o1', publisher: 'ONE', lang: 'he', weight: 3, title: 'פרסום ראשון ב-ONE: גלוך בדרך למעבר ענק', summary: 'גורם המקורב לשחקן סיפר ל-ONE על הצעה חדשה.' };
+  const prompt = storyInput({ title: one.title, fv: { title: marca.title }, sum: { id: 'o1', text: one.summary }, _members: [marca] }, {}, new Map());
+  assert.ok(!prompt.includes('ONE'));
+  assert.ok(prompt.includes('Gloukh brilla en el Ajax'));
 });

@@ -253,7 +253,7 @@ export async function collect({ log = console.log, force = false } = {}) {
         teams: tags.teams,
         breaking: tags.breaking,
         rival: src.rival || prev?.rival || null,
-        social: !!raw.social, // a reporter's own post (Telegram / Bluesky)
+        social: !!raw.social && src.reporter !== false, // a reporter's own post (Telegram / Bluesky); outlet accounts set reporter: false
         reporter: src.reporter ?? !!raw.social, // a reporter (their own post, or their site); outlets' accounts set reporter: false
         official: (!!src.official && (!src.officialSite || !!raw.official)) || !!prev?.official, // a club / league / federation channel (an official site: its main address)
         ...(src.officialSite || prev?.confirm ? { confirm: true } : {}), // an official site: shown when others report it too, or with an Israeli angle
@@ -514,16 +514,27 @@ export async function collect({ log = console.log, force = false } = {}) {
   const s5probable = sport5Probable(stories, items, tokens);
   for (const s of stories) {
     const { roles, ...ev } = storyEvidence(s, (m) => srcById.get(m.sourceId));
-    for (const x of s.sources) if (roles[x.link]) [x.o, x.r] = roles[x.link];
+    for (const x of s.sources) if (roles[x.link]) {
+      [x.o, x.r] = roles[x.link];
+      if (roles[x.link][2]) x.cc = roles[x.link][2];
+    }
+    for (const m of s._members) if (roles[m.link]) {
+      m._o = roles[m.link][0];
+      m._r = roles[m.link][1];
+      if (roles[m.link][2]) m._cc = roles[m.link][2];
+    }
     // Israeli sites are shown only in Israeli monitoring: for a story with both, the foreign report the other tabs
-    // show instead (its own headline, translated; never an Israeli outlet's headline, link, picture or video)
+    // show instead (its own headline, translated; never an Israeli outlet's headline, link, picture or video).
+    // Prefer clean foreign sources over foreign outlets that merely quote an Israeli competitor.
     const foreignM = s._members.filter((m) => roles[m.link]?.[0] !== 'il');
     if (ev.il > 0 && foreignM.length) {
-      const f = foreignM.find((m) => m.link === ev.lead?.link) || [...foreignM].sort((a, b) => (b.google ? 0 : 1) - (a.google ? 0 : 1) || b.weight - a.weight || a.published - b.published)[0];
+      const cleanForeignM = foreignM.filter((m) => !roles[m.link]?.[2]);
+      const pool = cleanForeignM.length ? cleanForeignM : foreignM;
+      const f = pool.find((m) => m.link === ev.lead?.link) || [...pool].sort((a, b) => (b.google ? 0 : 1) - (a.google ? 0 : 1) || b.weight - a.weight || a.published - b.published)[0];
       const trF = tr[f.id] || {};
       const pick = (lang) => (f.lang === lang ? { title: f.title, link: f.link } : trF[lang] ? { title: trF[lang], link: f.link, from: f.lang } : null);
       const pubs = new Set(foreignM.map((m) => String(m.publisher || '').toLowerCase()));
-      s.fv = { title: f.title, link: f.link, lang: f.lang, t: { he: pick('he'), en: pick('en') }, image: f.image || foreignM.find((m) => m.image)?.image || null, video: foreignM.find((m) => m.video)?.link || null, sourceCount: pubs.size, langs: [...new Set(foreignM.map((m) => m.lang))] };
+      s.fv = { title: f.title, link: f.link, lang: f.lang, t: { he: pick('he'), en: pick('en') }, image: f.image || pool.find((m) => m.image)?.image || foreignM.find((m) => m.image)?.image || null, video: pool.find((m) => m.video)?.link || foreignM.find((m) => m.video)?.link || null, sourceCount: pubs.size, langs: [...new Set(foreignM.map((m) => m.lang))] };
     }
     // found by an editor's topic search ("my topics"): the page marks these as new from the search
     const found = [...new Set(s._members.map((m) => srcById.get(m.sourceId)).filter((x) => x?.topic).map((x) => x.trend))];
@@ -603,19 +614,40 @@ export async function collect({ log = console.log, force = false } = {}) {
   const health = sources.filter((s) => !s.trend && !s.watch).map((s) => ({ id: s.id, name: s.name, ok: meta[s.id]?.ok !== false, count: meta[s.id]?.count ?? 0, error: meta[s.id]?.error }));
   const okCount = health.filter((h) => h.ok).length;
 
+  // Keep ≤8 sources per story for mobile payload size, while guaranteeing that mixed Israeli+foreign stories never
+  // lose all foreign sources when 8+ Israeli outlets cover a big legionnaire story (which caused foreignOnly() to drop it).
+  const pickEightSources = (s) => {
+    const all = s.sources || [];
+    if (all.length <= 8) return all;
+    const head = all.slice(0, 8);
+    const foreignRest = all.slice(8).filter((x) => x.o && x.o !== 'il');
+    if (!foreignRest.length) return head;
+    const wantLinks = new Set([s.fv?.link, s.ev?.lead?.link].filter(Boolean));
+    const mustKeep = foreignRest.filter((x) => wantLinks.has(x.link) || !head.some((h) => h.o && h.o !== 'il')).slice(0, 2);
+    if (!mustKeep.length) return head;
+    const kept = [...head];
+    for (const f of mustKeep) {
+      if (kept.some((x) => x.link === f.link)) continue;
+      let dropIdx = -1;
+      for (let i = kept.length - 1; i >= 0; i--) if (kept[i].o === 'il') { dropIdx = i; break; }
+      if (dropIdx >= 0) kept.splice(dropIdx, 1, f);
+    }
+    return kept;
+  };
   // evidence for the app: the lead points into the story's sources when it is one of them (no repeated long links)
-  const slimEv = (s) => {
-    const { lead, outlets, il, foreign, attrib, attribBy, official, reporter } = s.ev;
-    const i = lead ? s.sources.slice(0, 8).findIndex((x) => x.link === lead.link) : -1;
-    const l = lead && { name: lead.name, status: lead.status, origin: lead.origin, role: lead.role, ...(i >= 0 ? { i } : { link: lead.link }) };
-    return { lead: l, outlets, il, foreign, ...(attrib ? { attrib, attribBy } : {}), ...(official ? { official } : {}), ...(reporter ? { reporter } : {}) };
+  const slimEv = (s, shownSources) => {
+    const { lead, outlets, il, foreign, attrib, attribBy, citesComp, official, reporter } = s.ev;
+    const i = lead ? shownSources.findIndex((x) => x.link === lead.link) : -1;
+    const l = lead && { name: lead.name, status: lead.status, origin: lead.origin, role: lead.role, ...(lead.cc ? { cc: lead.cc } : {}), ...(i >= 0 ? { i } : { link: lead.link }) };
+    return { lead: l, outlets, il, foreign, ...(attrib ? { attrib, attribBy } : {}), ...(citesComp ? { citesComp } : {}), ...(official ? { official } : {}), ...(reporter ? { reporter } : {}) };
   };
   // The card's timeline needs the key moments even when they are not among the 8 sources the app gets:
   // the first report, the first Israeli one, reporters and official channels (at most 4 more)
-  const timelineExtra = (sources) => {
-    const rest = sources.slice(8).filter((x) => !x.unknown);
+  const timelineExtra = (allSources, shownSources) => {
+    const shownLinks = new Set(shownSources.map((x) => x.link));
+    const rest = allSources.filter((x) => !shownLinks.has(x.link) && !x.unknown);
     if (!rest.length) return {};
-    const shown = sources.slice(0, 8).filter((x) => !x.unknown);
+    const shown = shownSources.filter((x) => !x.unknown);
     const firstT = Math.min(...shown.map((x) => x.published), Infinity);
     const ilT = Math.min(...shown.filter((x) => x.o === 'il' && x.r !== 'sport5').map((x) => x.published), Infinity);
     const byTime = [...rest].sort((a, b) => a.published - b.published);
@@ -624,7 +656,7 @@ export async function collect({ log = console.log, force = false } = {}) {
     const il = byTime.find((x) => x.o === 'il' && x.r !== 'sport5');
     if (il && il.published < ilT) pick.add(il);
     for (const x of byTime) if (x.r === 'reporter' || x.r === 'official') pick.add(x);
-    const tl = [...pick].slice(0, 4).map(({ name, title, link, published, o, r }) => ({ name, title, link, published, ...(o ? { o, r } : {}) }));
+    const tl = [...pick].slice(0, 4).map(({ name, title, link, published, o, r, cc }) => ({ name, title, link, published, ...(o ? { o, r } : {}), ...(cc ? { cc } : {}) }));
     return tl.length ? { tl } : {};
   };
   // What the app needs, nothing more (phones): ≤8 sources per story, no repeated links, no unused fields
@@ -632,14 +664,15 @@ export async function collect({ log = console.log, force = false } = {}) {
     const { summary: _s, seen: _seen, ...rest } = s;
     const t = {};
     for (const lang of ['he', 'en']) if (s.t?.[lang]) t[lang] = s.t[lang].link === s.link ? { ...s.t[lang], link: undefined } : s.t[lang];
+    const shownSources = pickEightSources(s);
     return {
       ...rest,
       t,
-      sources: s.sources.slice(0, 8).map(({ name, title, link, published, unknown, o, r }) => ({ name, title, link, published, ...(unknown ? { unknown } : {}), ...(o ? { o, r } : {}) })),
-      ...timelineExtra(s.sources),
+      sources: shownSources.map(({ name, title, link, published, unknown, o, r, cc }) => ({ name, title, link, published, ...(unknown ? { unknown } : {}), ...(o ? { o, r } : {}), ...(cc ? { cc } : {}) })),
+      ...timelineExtra(s.sources, shownSources),
       sum: s.ai?.he?.sum ? undefined : s.sum, // the language model's summary replaces the feed blurb
       ...(s.ed ? { ed: { score: s.ed.score, reasons: s.ed.reasons, limits: s.ed.limits.map((l) => l.k).filter((k) => k !== 'headline'), ...(s.ed.votes ? { votes: s.ed.votes } : {}) } } : {}),
-      ...(s.ev ? { ev: slimEv(s) } : {}),
+      ...(s.ev ? { ev: slimEv(s, shownSources) } : {}),
     };
   };
   // First screen: the newest 300 + everything Israeli / Israelis abroad + the night summary's stories (they're from
