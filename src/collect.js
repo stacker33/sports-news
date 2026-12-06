@@ -206,11 +206,8 @@ export async function collect({ log = console.log, force = false } = {}) {
       if (SITE_TITLE.test(raw.title)) { reject(raw, src, 'site-title'); continue; }
       // Even on noDates feeds (e.g. Maariv RSS), drop obvious archive items (>7d old in feed date or >14d old in URL path)
       if (raw.rawDate && now - raw.rawDate > 7 * 86400000) { reject(raw, src, 'stale-archive'); continue; }
-      const urlDateMatch = String(raw.link || '').match(/\/(20\d{2})[\/-](\d{2})[\/-](\d{2})(?:\/|$|-)/);
-      if (urlDateMatch) {
-        const uTs = Date.UTC(+urlDateMatch[1], +urlDateMatch[2] - 1, +urlDateMatch[3]);
-        if (Number.isFinite(uTs) && now - uTs > 14 * 86400000) { reject(raw, src, 'stale-archive'); continue; }
-      }
+      const uTs = urlDate(raw.link);
+      if (uTs != null && now - uTs > 14 * 86400000) { reject(raw, src, 'stale-archive'); continue; }
 
       const id = itemId(raw.link, raw.title);
       if (dropped[id] > now) continue; // trimmed from the memory earlier (src/trim.js)
@@ -625,26 +622,6 @@ export async function collect({ log = console.log, force = false } = {}) {
   const health = sources.filter((s) => !s.trend && !s.watch).map((s) => ({ id: s.id, name: s.name, ok: meta[s.id]?.ok !== false, count: meta[s.id]?.count ?? 0, error: meta[s.id]?.error }));
   const okCount = health.filter((h) => h.ok).length;
 
-  // Keep ≤8 sources per story for mobile payload size, while guaranteeing that mixed Israeli+foreign stories never
-  // lose all foreign sources when 8+ Israeli outlets cover a big legionnaire story (which caused foreignOnly() to drop it).
-  const pickEightSources = (s) => {
-    const all = s.sources || [];
-    if (all.length <= 8) return all;
-    const head = all.slice(0, 8);
-    const foreignRest = all.slice(8).filter((x) => x.o && x.o !== 'il');
-    if (!foreignRest.length) return head;
-    const wantLinks = new Set([s.fv?.link, s.ev?.lead?.link].filter(Boolean));
-    const mustKeep = foreignRest.filter((x) => wantLinks.has(x.link) || !head.some((h) => h.o && h.o !== 'il')).slice(0, 2);
-    if (!mustKeep.length) return head;
-    const kept = [...head];
-    for (const f of mustKeep) {
-      if (kept.some((x) => x.link === f.link)) continue;
-      let dropIdx = -1;
-      for (let i = kept.length - 1; i >= 0; i--) if (kept[i].o === 'il') { dropIdx = i; break; }
-      if (dropIdx >= 0) kept.splice(dropIdx, 1, f);
-    }
-    return kept;
-  };
   // evidence for the app: the lead points into the story's sources when it is one of them (no repeated long links)
   const slimEv = (s, shownSources) => {
     const { lead, outlets, il, foreign, attrib, attribBy, citesComp, official, reporter } = s.ev;
@@ -814,7 +791,7 @@ export async function collect({ log = console.log, force = false } = {}) {
     athletes: { waiting: count(userAthletesSt.list, 'pending'), approved: count(userAthletesSt.list, 'approved'), queue: (userAthletesSt.queue || []).length, error: userAthletesSt.error || null },
     votes: Object.keys(feedback.votes || {}).length,
   });
-  await writeJson(statePath, { savedAt: now, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, ...rest }) => rest) });
+  await writeJson(statePath, { savedAt: now, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, _o, _r, _cc, ...rest }) => rest) });
 
   timer.mark('publish');
   log(timer.line());
@@ -826,6 +803,33 @@ export async function collect({ log = console.log, force = false } = {}) {
   );
   results.forEach((r, i) => !r.ok && log(`   ✗ ${due[i].id}: ${String(r.error?.message || r.error).slice(0, 100)}`));
   return { stories: published.length, fresh };
+}
+
+// Pure helpers exported for unit testing
+export function urlDate(link) {
+  const m = String(link || '').match(/\/(20\d{2})[\/-](\d{2})[\/-](\d{2})(?:\/|$|-)/);
+  if (!m) return null;
+  const ts = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  return Number.isFinite(ts) ? ts : null;
+}
+
+export function pickEightSources(s) {
+  const all = s.sources || [];
+  if (all.length <= 8) return all;
+  const head = all.slice(0, 8);
+  const foreignRest = all.slice(8).filter((x) => x.o && x.o !== 'il');
+  if (!foreignRest.length) return head;
+  const wantLinks = new Set([s.fv?.link, s.ev?.lead?.link].filter(Boolean));
+  const mustKeep = foreignRest.filter((x) => wantLinks.has(x.link) || !head.some((h) => h.o && h.o !== 'il')).slice(0, 2);
+  if (!mustKeep.length) return head;
+  const kept = [...head];
+  for (const f of mustKeep) {
+    if (kept.some((x) => x.link === f.link)) continue;
+    let dropIdx = -1;
+    for (let i = kept.length - 1; i >= 0; i--) if (kept[i].o === 'il') { dropIdx = i; break; }
+    if (dropIdx >= 0) kept.splice(dropIdx, 1, f);
+  }
+  return kept;
 }
 
 // Ranking boosts from real-world attention:

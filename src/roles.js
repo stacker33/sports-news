@@ -13,9 +13,6 @@ import { isSport5 } from './sport5.js';
 // Israeli outlets that publish in English or appear under a Latin name in Google News
 const ISRAELI_PUBLISHERS = /^(the )?(jerusalem post|jpost|times of israel|i24 ?news|israel hayom|ynet ?news|ynet|haaretz|israel national news|arutz sheva|globes|calcalist|sport5|sport 5|one|walla|maariv|kan|kan news|channel 12|n12|mako|davar|zman israel|the marker|themarker|jewish news syndicate|jns)( english)?$/i;
 const ISRAELI_DOMAIN = /(^|\.)[a-z0-9-]+\.(co|org|net|ac|gov|muni)\.il$|\.il$/i;
-// General news & financial Israeli outlets allowed by Sport5 editorial policy (not sports-tabloid competitors)
-const ALLOWED_IL_GENERAL = /^(the )?(channel 12|n12|mako|קשת 12|מאקו|חדשות 12|globes|גלובס|calcalist|כלכליסט|the ?marker|דה ?מרקר)$/i;
-const ALLOWED_IL_DOMAIN = /(^|\.)(mako\.co\.il|n12\.co\.il|globes\.co\.il|calcalist\.co\.il|themarker\.com)$/i;
 const HEBREW = /[֐-׿]/;
 // sites that mostly republish others' work: never treated as an original report
 const AGGREGATORS = /^(msn|yahoo|yahoo news|newsnow|newsbreak|flipboard|inkl|ground news|google news|head topics|newsbeezer|archysport)$/i;
@@ -44,16 +41,13 @@ export function itemOrigin(m, src = {}) {
   return { origin: 'foreign', basis: src.country ? 'source-country' : 'publisher' };
 }
 
-// → 'sport5' | 'official' | 'reporter' | 'il-general' | 'competitor' | 'aggregator' | 'foreign-press' | 'unknown'
+// → 'sport5' | 'official' | 'reporter' | 'competitor' | 'aggregator' | 'foreign-press' | 'unknown'
 export function itemRole(m, src = {}, origin = itemOrigin(m, src).origin) {
   if (isSport5(m)) return 'sport5';
   if (m.official || src.official) return 'official';
   if ((m.social && m.reporter !== false && src.reporter !== false) || (m.reporter && src.reporter !== false)) return 'reporter';
-  const pub = String(m.publisher || '').trim();
-  const h = m.google ? '' : host(m.link);
-  if (origin === 'il' && (ALLOWED_IL_GENERAL.test(pub) || (h && ALLOWED_IL_DOMAIN.test(h)))) return 'il-general';
   if (origin === 'il') return 'competitor';
-  if (AGGREGATORS.test(pub)) return 'aggregator';
+  if (AGGREGATORS.test(String(m.publisher || '').trim())) return 'aggregator';
   return origin === 'foreign' ? 'foreign-press' : 'unknown';
 }
 
@@ -128,6 +122,7 @@ export function citedCompetitor(m) {
     if (!allCaps) {
       for (const hit of text.matchAll(/\bONE\b/g)) {
         const after = text.slice(hit.index + 3);
+        if (/^\s+championship\b/i.test(after)) continue; // ONE Championship (MMA), not Israeli outlet ONE
         const around = text.slice(Math.max(0, hit.index - 45), hit.index + 35);
         if (IL_CTX.test(around)) return 'ONE';
         const before = text.slice(Math.max(0, hit.index - 35), hit.index);
@@ -135,12 +130,12 @@ export function citedCompetitor(m) {
           return 'ONE';
         }
       }
-    } else if (IL_CTX.test(text) && /\bONE\b/i.test(text) && /(?:outlet|portal|media|site|website|medio|sito|μέσο|basın|medij)\s+ONE\b/i.test(text)) {
+    } else if (IL_CTX.test(text) && /\bONE\b/i.test(text) && !/\bONE\s+Championship\b/i.test(text) && /(?:outlet|portal|media|site|website|medio|sito|μέσο|basın|medij)\s+ONE\b/i.test(text)) {
       return 'ONE';
     }
   }
   if (own !== 'walla' && own !== 'וואלהספורט') {
-    if (/walla\.co\.il|\bwalla!?\s*sport\b|וואלה/i.test(text) || (/\bwalla\b/i.test(text) && IL_CTX.test(text))) return 'Walla';
+    if (/walla\.co\.il|\bwalla!?\s*sport\b|\bwalla\b|וואלה/i.test(text)) return 'Walla';
   }
   if (own !== 'ynet' && own !== 'ynetnews' && own !== 'ynetספורט') {
     if (/ynet\.co\.il|ynetnews|\bynet\b|וויינט/i.test(text)) return 'Ynet';

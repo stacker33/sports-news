@@ -90,7 +90,7 @@ export async function fillSummaries(stories, cache, { maxFetch = 8, now = Date.n
   let rateLimited = false;
   const queue = todo.slice(0, maxFetch);
   let idx = 0;
-  const workers = Array.from({ length: Math.min(3, queue.length) }, async () => {
+  const workers = Array.from({ length: Math.min(2, queue.length) }, async () => {
     while (idx < queue.length && !rateLimited) {
       const [s, m] = queue[idx++];
       try {

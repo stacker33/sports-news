@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isStreamSpam, JUNK_TITLE, JUNK_PUBLISHER } from '../src/classify.js';
 import { fixSportsHe } from '../src/translate.js';
+import { fillSummaries } from '../src/summaries.js';
 import { trimLocal } from '../src/trim.js';
 
 test('"free live stream" spam is caught; real headlines about streams are not', () => {
@@ -26,11 +27,12 @@ test('"free live stream" spam is caught; real headlines about streams are not', 
   ]) assert.ok(!isStreamSpam(t), t);
 });
 
-test('junk publishers, stats/profile pages, and Live->חי translation fix', () => {
-  for (const p of ['BetMines', 'APWin', 'FootballPredictions.NET', 'DAZN', '懂球帝']) assert.ok(JUNK_PUBLISHER.test(p), p);
-  for (const p of ['Marca', 'Transfermarkt', 'Kicker', 'ESPN', 'BBC Sport']) assert.ok(!JUNK_PUBLISHER.test(p), p);
+test('junk publishers, stats/profile pages, and Live->חי translation fix', async () => {
+  for (const p of ['BetMines', 'APWin', 'FootballPredictions.NET', 'SofaScore', 'Flashscore', '懂球帝']) assert.ok(JUNK_PUBLISHER.test(p), p);
+  for (const p of ['DAZN', 'BeSoccer', 'Marca', 'Transfermarkt', 'Kicker', 'ESPN', 'BBC Sport']) assert.ok(!JUNK_PUBLISHER.test(p), p);
   for (const t of [
     'Watch Wizards @ Nets Live Stream Online | DAZN US',
+    'Basketball | Hapoel Holon vs. Spartak Subotica',
     'Bnei Sakhnin - Hapoel Tel Aviv : statistiques et données du match',
     'Spielstatistik | Hapoel Tel Aviv - Dubai Basketball | 34. Spieltag',
     'Hapoel Haifa - Maccabi Haifa, 05/12/2026 - Ligat ha\'Al - Ficha de jogo',
@@ -40,10 +42,31 @@ test('junk publishers, stats/profile pages, and Live->חי translation fix', () 
     'Beitar Jerusalem vs Hapoel Be\'er Sheva - Watch Online for Free',
   ]) assert.ok(JUNK_TITLE.test(t), t);
   assert.ok(!JUNK_TITLE.test('Real Madrid beat Barcelona 3-1 in El Clasico'));
+  assert.ok(!JUNK_TITLE.test('Player profile: how Haaland became a star'));
 
   assert.equal(fixSportsHe('חיות: ריאל מדריד נגד ברצלונה', 'LIVE: Real Madrid vs Barcelona'), 'חי: ריאל מדריד נגד ברצלונה');
   assert.equal(fixSportsHe('ריאל מדריד נגד ברצלונה - שידור חיות', 'Real Madrid vs Barcelona live stream'), 'ריאל מדריד נגד ברצלונה - שידור חי');
   assert.equal(fixSportsHe('חיות פרא נכנסו למגרש', 'Wild animals enter the pitch'), 'חיות פרא נכנסו למגרש');
+
+  // Parallel fillSummaries workers fetch up to 2 concurrently and stop cleanly on 429
+  const realFetch = globalThis.fetch;
+  let seen = 0;
+  try {
+    globalThis.fetch = async (url) => {
+      seen++;
+      if (String(url).includes('limit')) return { ok: false, status: 429, text: async () => '' };
+      return { ok: true, status: 200, text: async () => '<meta property="og:description" content="Real Madrid scored three goals in a dominant second half display in Madrid tonight." />' };
+    };
+    const mk = (id, link) => ({ title: `Story ${id}`, _members: [{ id, title: `Story ${id}`, link, lang: 'en', weight: 1, google: false }] });
+    const cache = {};
+    const n = await fillSummaries([mk('a', 'https://a.example/1'), mk('b', 'https://b.example/2')], cache, { maxFetch: 2, now: Date.now() });
+    assert.equal(n, 2);
+    assert.ok(cache.a.text.includes('Real Madrid'));
+    assert.ok(cache.b.text.includes('Real Madrid'));
+    assert.equal(seen, 2);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 test('the save-time trim drops only old local-source articles with nothing to show', () => {

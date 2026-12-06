@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { itemOrigin, itemRole, citedBy, citedCompetitor, storyEvidence, storyCoverage, coverageLabel, sport5Check, storyViews } from '../src/roles.js';
 import { storyInput } from '../src/ai.js';
+import { pickEightSources, urlDate } from '../src/collect.js';
 import { editorialRank, feedbackAdjust } from '../src/rank.js';
 import { SOURCES } from '../config/sources.js';
 
@@ -169,10 +170,12 @@ test('Sport5 competitor rules: secondary foreign citations of ONE/Walla/Ynet fla
   assert.equal(citedCompetitor(item('Eurohoops', 'Maccabi eyes guard, according to Israeli outlet ONE')), 'ONE');
   assert.equal(citedCompetitor(item('AS', 'El Real Madrid sigue a Gloukh, según el portal israelí ONE')), 'ONE');
   assert.equal(citedCompetitor(item('Sportando', 'Hapoel close to deal via Walla Sport')), 'Walla');
+  assert.equal(citedCompetitor(item('Eurohoops', 'Walla reports Maccabi eyes veteran guard')), 'Walla');
   assert.equal(citedCompetitor(item('BasketNews', 'Reported by Ynet: coach to stay')), 'Ynet');
-  // Ordinary English "one" never triggers false positives
+  // Ordinary English "one" and ONE Championship (MMA) never trigger false positives
   assert.equal(citedCompetitor(item('Sky Sports', 'According to one source close to the club, talks continue')), null);
   assert.equal(citedCompetitor(item('BBC', 'Guardiola says Haaland is one of the best via Sky')), null);
+  assert.equal(citedCompetitor(item('MMA Junkie', 'According to ONE Championship in Israel, fight card is set')), null);
 
   // When all foreign reports cite ONE, storyEvidence sets citesComp = 'ONE'; when a clean foreign source exists, clean wins lead
   const echoOnly = storyEvidence({ _members: [item('Eurohoops', 'According to Israeli portal ONE, Maccabi signs center')] });
@@ -188,15 +191,25 @@ test('Sport5 competitor rules: secondary foreign citations of ONE/Walla/Ynet fla
   assert.equal(mixedClean.citesComp, undefined);
   assert.equal(mixedClean.lead.name, 'Marca');
 
-  // N12 and financial press are il-general, not sports-tabloid competitors
-  assert.equal(itemRole(item('N12', 'x')), 'il-general');
-  assert.equal(itemRole(item('Globes', 'x')), 'il-general');
-  assert.equal(itemRole(item('Calcalist', 'x')), 'il-general');
+  // Israeli non-Sport5 outlets stay in ilmon uniformly as competitor
+  assert.equal(itemRole(item('N12', 'x')), 'competitor');
   assert.equal(itemRole(item('Walla', 'x')), 'competitor');
   assert.equal(itemRole(item('Ynet', 'x')), 'competitor');
 
   // Outlet social accounts (reporter: false) are foreign-press, not personal scoop reporters
   assert.equal(itemRole({ ...item('BBC Sport', 'x'), social: true, reporter: false }, { reporter: false }), 'foreign-press');
+
+  // pickEightSources keeps foreign lead inside the 8 slots even when 8 Israeli outlets outrank it by weight
+  const eightIl = Array.from({ length: 8 }, (_, i) => ({ name: `IL${i}`, link: `https://il${i}.co.il/1`, o: 'il', r: 'competitor' }));
+  const ajax = { name: 'Ajax1', link: 'https://ajax1.nl/gloukh', o: 'foreign', r: 'foreign-press' };
+  const picked = pickEightSources({ sources: [...eightIl, ajax], fv: { link: ajax.link }, ev: { lead: { link: ajax.link } } });
+  assert.equal(picked.length, 8);
+  assert.ok(picked.some((x) => x.link === ajax.link), 'foreign lead preserved inside 8 sources');
+
+  // urlDate parses archive dates from URLs and ignores undated URLs
+  assert.equal(urlDate('https://example.com/2025/02/14/old-story'), Date.UTC(2025, 1, 14));
+  assert.equal(urlDate('https://example.com/news/2024-08-10-olympics'), Date.UTC(2024, 7, 10));
+  assert.equal(urlDate('https://www.maariv.co.il/sport/article-1242739'), null);
 
   // storyInput does not leak ONE's summary/headline when filtered through clean non-competitor members
   const marca = { id: 'm1', publisher: 'Marca', lang: 'es', weight: 2, title: 'Gloukh brilla en el Ajax', summary: 'El mediapunta marcó dos goles en Ámsterdam.' };
