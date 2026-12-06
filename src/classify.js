@@ -131,8 +131,10 @@ const SEG_DROP = /^(cars?|auto|motors|lifestyle|food|travel|tech|tecnologia|real
 
 // a site's own name/homepage instead of a headline (Google sometimes returns "- sport5.co.il")
 export const SITE_TITLE = /^[-–\s]*[a-z0-9.-]+\.(com|net|org|co\.il|co\.uk)\s*$|אתר ערוץ הספורט/i;
-// betting / odds / live-score widgets / puzzles: not news (any language)
-export const JUNK_TITLE = /\b(odds(?!-on)|betting tips|bet365|predictions? (and|&) (picks|tips)|picks and predictions?|live scores?|related matches|match centre|melhores odds|apuestas|pron[oó]stico|cuotas|quote e pronostici|scommesse|wettquoten|cotes|bahis oranlar[ıi]|στοίχημα|kvote|ao vivo|en vivo|en directo|minuto a minuto|in diretta|liveticker|per 90|stats for .{2,40}?\d{4}\/\d{4}|fantasy|start.{0,4}sit|connections: sports edition|wordle|crossword|puzzle no\.?|hints and answers|live \d{1,2}-\d{1,2}-\d{2})\b/i;
+// Non-news betting, stats-widget, prediction and stream-mirror publishers that pollute Google News searches
+export const JUNK_PUBLISHER = /^(betmines|apwin|footballpredictions(\.net)?|dazn|懂球帝|dongqiudi|sofascore|flashscore|livescore|365scores|whoscored|fbref|oddspedia|forebet|windrawwin|predictz|footystats|aiscore|azscore|besoccer|fctables|sportytrader|mightytips|tips\.gg)$/i;
+// betting / odds / live-score widgets / puzzles / static stats & player-profile pages: not news (any language)
+export const JUNK_TITLE = /\b(odds(?!-on)|betting tips|bet365|predictions? (and|&) (picks|tips)|picks and predictions?|live scores?|related matches|match centre|melhores odds|apuestas|pron[oó]stico|cuotas|quote e pronostici|scommesse|wettquoten|cotes|bahis oranlar[ıi]|στοίχημα|kvote|ao vivo|en vivo|en directo|minuto a minuto|in diretta|liveticker|per 90|stats for .{2,40}?\d{4}\/\d{4}|spielstatistik|ficha de jogo|statistiques et donn[ée]es|statistiche e dati|player profile|alle transfers & bisherige vereine|watch online for free|watch .{1,45} live stream online|live\s*·\s*stream\s*·\s*lineups|livestream,\s*tipp|jetzt schauen|where to watch .{1,45} live stream|fantasy|start.{0,4}sit|connections: sports edition|wordle|crossword|puzzle no\.?|hints and answers|live \d{1,2}-\d{1,2}-\d{2})\b|kaç yaşında.{0,40}(kilo|maaş|kimdir|boyu)/i;
 
 // "Free live stream" spam pages (they flood Google News searches for a match: "[!LIVESTREAMs!]Tv] Eagles vs Jaguars
 // 𝐋𝐈𝐕𝐄 Ｆｒｅｅ", "【LIVESTREAMS】FREE] Ipswich vs Forest Reddit Streams"; 476 visible on 2026-10-23). Real outlets'

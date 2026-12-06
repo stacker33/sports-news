@@ -299,11 +299,13 @@ export async function fetchFeed(source, timeoutMs = 15000) {
         if (m) [title, publisher] = [m[1], m[2].trim()];
       }
     }
+    const parsedDate = parseDate(text(it.pubDate) || text(it['dc:date']), source.tz);
     out.push({
       title,
       link: decodeEntities(text(it.link) || text(it.guid) || arr(it['atom:link'])[0]?.['@href'] || '').trim(),
       summary: source.google ? '' : cleanText(text(it.description)).slice(0, 280),
-      published: source.noDates ? null : parseDate(text(it.pubDate) || text(it['dc:date']), source.tz),
+      published: source.noDates ? null : parsedDate,
+      ...(source.noDates && parsedDate ? { rawDate: parsedDate } : {}),
       image: findImage(it),
       publisher,
     });
@@ -311,11 +313,13 @@ export async function fetchFeed(source, timeoutMs = 15000) {
   for (const it of atomItems) {
     const links = arr(it.link);
     const alt = links.find((l) => !l['@rel'] || l['@rel'] === 'alternate') || links[0];
+    const parsedDate = parseDate(text(it.published) || text(it.updated), source.tz);
     out.push({
       title: cleanText(text(it.title)),
       link: decodeEntities(alt?.['@href'] || '').trim(),
       summary: cleanText(text(it.summary) || text(it.content)).slice(0, 280),
-      published: source.noDates ? null : parseDate(text(it.published) || text(it.updated), source.tz),
+      published: source.noDates ? null : parsedDate,
+      ...(source.noDates && parsedDate ? { rawDate: parsedDate } : {}),
       image: findImage(it),
       publisher: source.name,
     });

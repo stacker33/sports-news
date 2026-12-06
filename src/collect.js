@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { SOURCES } from '../config/sources.js';
 import { fetchFeed, pool } from './feeds.js';
-import { classify, JUNK_TITLE, SITE_TITLE, isStreamSpam } from './classify.js';
+import { classify, JUNK_TITLE, JUNK_PUBLISHER, SITE_TITLE, isStreamSpam } from './classify.js';
 import { trimLocal } from './trim.js';
 import { selfCheck } from './selfcheck.js';
 import { makeDelta } from './delta.js';
@@ -193,15 +193,24 @@ export async function collect({ log = console.log, force = false } = {}) {
       return;
     }
     const firstRead = !meta[src.id]?.okOnce; // never read this source successfully before
+    // If a dateless source hasn't been read for >3h (e.g. local restart after days/weeks or outage), treat unseen items as unknown-date backlog, never "1 min ago"
+    const staleRead = firstRead || !meta[src.id]?.lastOk || (now - meta[src.id].lastOk > 3 * 3600000);
     meta[src.id] = { last: now, ok: true, okOnce: true, count: r.value.length, lastOk: now, failStreak: 0 };
 
     for (const raw of r.value) {
       // Skip navigation junk (e.g. 'News / EuroLeague / Leagues') and tiny titles
       if (raw.title.length < 12 || raw.title.split(' / ').length > 2) continue;
-      // betting / odds / live-score widget pages (any language) are not news
-      if (JUNK_TITLE.test(raw.title) || isStreamSpam(raw.title)) { reject(raw, src, 'junk'); continue; }
+      // betting / odds / live-score / streaming / static profile pages (any language) are not news
+      if (JUNK_TITLE.test(raw.title) || JUNK_PUBLISHER.test(String(raw.publisher || '').trim()) || isStreamSpam(raw.title)) { reject(raw, src, 'junk'); continue; }
       // a site's own name/homepage instead of a headline (Google sometimes returns "- sport5.co.il")
       if (SITE_TITLE.test(raw.title)) { reject(raw, src, 'site-title'); continue; }
+      // Even on noDates feeds (e.g. Maariv RSS), drop obvious archive items (>7d old in feed date or >14d old in URL path)
+      if (raw.rawDate && now - raw.rawDate > 7 * 86400000) { reject(raw, src, 'stale-archive'); continue; }
+      const urlDateMatch = String(raw.link || '').match(/\/(20\d{2})[\/-](\d{2})[\/-](\d{2})(?:\/|$|-)/);
+      if (urlDateMatch) {
+        const uTs = Date.UTC(+urlDateMatch[1], +urlDateMatch[2] - 1, +urlDateMatch[3]);
+        if (Number.isFinite(uTs) && now - uTs > 14 * 86400000) { reject(raw, src, 'stale-archive'); continue; }
+      }
 
       const id = itemId(raw.link, raw.title);
       if (dropped[id] > now) continue; // trimmed from the memory earlier (src/trim.js)
@@ -211,12 +220,12 @@ export async function collect({ log = console.log, force = false } = {}) {
       let feedPublished = null;
       if (src.clock12) ({ published: raw.published, feedPublished } = settleClock12({ published: raw.published, now, tz: src.clock12, prev, firstRead }));
       // Dates: trust the feed; if missing (or in the future) use the time we first saw it.
-      // On the first read of a source we can't know when its existing articles appeared → "unknown".
+      // On the first read or after a >3h gap, we can't know when undated articles appeared → "unknown".
       let published = raw.published && raw.published <= now + 5 * 60000 ? Math.min(raw.published, now) : null;
       let dateUnknown = false;
       if (published == null) {
         if (prev) ({ published, dateUnknown = false } = prev);
-        else if (firstRead) [published, dateUnknown] = [now - 12 * 3600000, true];
+        else if (staleRead) [published, dateUnknown] = [now - 12 * 3600000, true];
         else published = now;
       }
       if (now - published > KEEP_ITEMS_H * 3600000) continue;
@@ -264,7 +273,9 @@ export async function collect({ log = console.log, force = false } = {}) {
     }
   });
 
-  const items = [...known.values()].filter((it) => now - it.published <= KEEP_ITEMS_H * 3600000);
+  const items = [...known.values()].filter(
+    (it) => now - it.published <= KEEP_ITEMS_H * 3600000 && !JUNK_TITLE.test(it.title) && !JUNK_PUBLISHER.test(String(it.publisher || '').trim())
+  );
   timer.mark('parse');
 
   // Translate non-English headlines (newest first; cached per article)

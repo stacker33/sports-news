@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isStreamSpam } from '../src/classify.js';
+import { isStreamSpam, JUNK_TITLE, JUNK_PUBLISHER } from '../src/classify.js';
+import { fixSportsHe } from '../src/translate.js';
 import { trimLocal } from '../src/trim.js';
 
 test('"free live stream" spam is caught; real headlines about streams are not', () => {
@@ -23,6 +24,26 @@ test('"free live stream" spam is caught; real headlines about streams are not', 
     'דני אבדיה בחמישייה: איפה לצפות במשחק של פורטלנד',
     '(VIDEO) Avdija scores 30 as Blazers beat Suns',
   ]) assert.ok(!isStreamSpam(t), t);
+});
+
+test('junk publishers, stats/profile pages, and Live->חי translation fix', () => {
+  for (const p of ['BetMines', 'APWin', 'FootballPredictions.NET', 'DAZN', '懂球帝']) assert.ok(JUNK_PUBLISHER.test(p), p);
+  for (const p of ['Marca', 'Transfermarkt', 'Kicker', 'ESPN', 'BBC Sport']) assert.ok(!JUNK_PUBLISHER.test(p), p);
+  for (const t of [
+    'Watch Wizards @ Nets Live Stream Online | DAZN US',
+    'Bnei Sakhnin - Hapoel Tel Aviv : statistiques et données du match',
+    'Spielstatistik | Hapoel Tel Aviv - Dubai Basketball | 34. Spieltag',
+    'Hapoel Haifa - Maccabi Haifa, 05/12/2026 - Ligat ha\'Al - Ficha de jogo',
+    'Igal Dar - Israel - Player profile - European Olympic Qualifying Tournament',
+    'Ibai Arroki | Alle Transfers & bisherige Vereine | CD Valle de Egüés',
+    'Dia Saba kaç yaşında? Dia Saba kilo, Dia Saba maaş, Dia Saba Transfermarkt',
+    'Beitar Jerusalem vs Hapoel Be\'er Sheva - Watch Online for Free',
+  ]) assert.ok(JUNK_TITLE.test(t), t);
+  assert.ok(!JUNK_TITLE.test('Real Madrid beat Barcelona 3-1 in El Clasico'));
+
+  assert.equal(fixSportsHe('חיות: ריאל מדריד נגד ברצלונה', 'LIVE: Real Madrid vs Barcelona'), 'חי: ריאל מדריד נגד ברצלונה');
+  assert.equal(fixSportsHe('ריאל מדריד נגד ברצלונה - שידור חיות', 'Real Madrid vs Barcelona live stream'), 'ריאל מדריד נגד ברצלונה - שידור חי');
+  assert.equal(fixSportsHe('חיות פרא נכנסו למגרש', 'Wild animals enter the pitch'), 'חיות פרא נכנסו למגרש');
 });
 
 test('the save-time trim drops only old local-source articles with nothing to show', () => {

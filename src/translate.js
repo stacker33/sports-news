@@ -57,6 +57,21 @@ async function viaGtx(texts, from, to) {
 }
 
 const invisible = (t) => (typeof t === 'string' ? t.replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '') : t);
+
+// Fix common Google Translate sports mistranslations into Hebrew (e.g. "Live" → "חיות" instead of "חי")
+export function fixSportsHe(heText, origText = '') {
+  if (typeof heText !== 'string' || !heText) return heText;
+  let t = heText;
+  if (/\blive\b/i.test(origText) && !/\b(animals?|wildlife|zoo|pet|pets|lives)\b/i.test(origText)) {
+    t = t
+      .replace(/שידור חיות/g, 'שידור חי')
+      .replace(/תוצאות חיות/g, 'תוצאות בזמן אמת')
+      .replace(/עדכונים חיות/g, 'עדכונים חיים')
+      .replace(/(^|[\s:|–\-(\[])חיות(?=$|[\s:|–\-,.!?)\]])/g, '$1חי');
+  }
+  return t;
+}
+
 async function translateBatch(texts, from, to) {
   let out;
   try {
@@ -64,7 +79,10 @@ async function translateBatch(texts, from, to) {
   } catch (e) {
     out = await viaGtx(texts, from, to);
   }
-  return out.map(invisible);
+  return out.map((t, i) => {
+    const clean = invisible(t);
+    return to === 'he' ? fixSportsHe(clean, texts[i]) : clean;
+  });
 }
 
 // items: [{ id, title, lang }]; cache: { [id]: { en?, he? } } (mutated). Returns number of titles translated.

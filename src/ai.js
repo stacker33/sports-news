@@ -54,7 +54,7 @@ const RICH_VERSION = 1; // multi-source summaries (src/storysum.js); a v4 summar
 // Hebrew sports wording and name rules — applied across summaries, cards and headlines.
 const WORDING = `
 Hebrew wording of the match and the people (plain and literal; never invent a figure of speech):
-- Say it the way a Sport5 desk would, in simple words: a heel assist is "בישל בעקב", line-ups are "הרכבים" ("ההרכבים הצפויים" for probable ones), a live page is "סיקור חי", a big win is described as big only if a source says so — never use a metaphor the sources do not use.
+- Say it the way a Sport5 desk would, in simple words: a heel assist is "בישל בעקב", line-ups are "הרכבים" ("ההרכבים הצפויים" for probable ones), a live page is "סיקור חי" and "live"/"LIVE" in sports means "חי" / "שידור חי" / "עדכונים חיים" (NEVER "חיות"), a big win is described as big only if a source says so — never use a metaphor the sources do not use.
 - Never turn a phrase of a headline into a person or a role ("המפקד על המגרש"): when a phrase is unclear, leave it out. For a line-up or preview story say who plays whom, when and where, who starts, and nothing more.
 - Names: use the "Hebrew names" line exactly. A person or club that is NOT in that line: write the name in Latin letters as the Latin-script outlets spell it (Babis Kostoulas), and NEVER transliterate it by sound from a Greek, Cyrillic, Japanese or other-script headline or invent a Hebrew spelling for it. A world star or a big club that has a well known Israeli spelling may use it.`;
 
