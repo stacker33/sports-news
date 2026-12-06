@@ -362,7 +362,7 @@ export function richForUi(res) {
     claims: (r.claims || []).map((c) => ({ t: c.he, s: c.src.map(n).filter(Boolean), k: c.kind })),
     ...(r.added?.length ? { added: r.added.map((a) => ({ s: n(a.src), t: a.he })) } : {}),
     ...(r.conflicts?.length ? { conflicts: r.conflicts.map((k) => ({ t: k.topic_he, p: k.positions.map((p) => ({ s: n(p.src), t: p.he })) })) } : {}),
-    sources: (r.sel || []).map((x) => ({ n: x.pub, ...(x.link ? { l: x.link } : {}), ...(x.official ? { o: 1 } : {}) })),
+    sources: (r.sel || []).map((x) => ({ n: x.pub, ...(x.link ? { l: x.link } : {}), ...(x.official ? { o: 1 } : {}), ...(x.t ? { t: x.t } : {}) })),
     basis: r.basis,
     ...(r.why?.length && r.why[0] !== 'new' ? { why: r.why.map((w) => WHY_HE[w]).filter(Boolean).join(', ') } : {}),
     upd: res.at,

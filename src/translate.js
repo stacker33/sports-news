@@ -22,7 +22,7 @@ async function viaClients5(texts, from, to) {
   return out.map((s) => String(s).trim());
 }
 
-async function viaGtx(texts, from, to) {
+async function viaGtxOnce(texts, from, to) {
   const q = texts.map((t) => t.replace(/\s*\n\s*/g, ' ')).join('\n');
   const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${code(from)}&tl=${code(to)}&dt=t&q=${encodeURIComponent(q)}`;
   const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(15000) });
@@ -33,7 +33,30 @@ async function viaGtx(texts, from, to) {
   return out;
 }
 
-const invisible = (t) => (typeof t === 'string' ? t.replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '') : t);
+async function viaGtx(texts, from, to) {
+  try {
+    return await viaGtxOnce(texts, from, to);
+  } catch (e) {
+    if (texts.length <= 1 || !/count mismatch/.test(e.message)) throw e;
+    // Google occasionally merges/splits a line in a big batch: fall back to small chunks instead of losing all 50 titles
+    const out = [];
+    for (let i = 0; i < texts.length; i += 5) {
+      const chunk = texts.slice(i, i + 5);
+      try {
+        out.push(...(await viaGtxOnce(chunk, from, to)));
+      } catch (e2) {
+        if (!/count mismatch/.test(e2.message)) throw e2;
+        for (const single of chunk) {
+          const r = await viaGtxOnce([single], from, to);
+          out.push(r[0]);
+        }
+      }
+    }
+    return out;
+  }
+}
+
+const invisible = (t) => (typeof t === 'string' ? t.replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '') : t);
 async function translateBatch(texts, from, to) {
   let out;
   try {
