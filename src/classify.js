@@ -14,10 +14,12 @@ const FOOTBALL = [
   'fútbol', 'futbol', 'calcio', 'fichaje', 'mercato', 'fußball', 'fussball', 'golazo', 'bundesliga',
   'футбол', 'шахтар', 'динамо', 'ліга чемпіонів', 'ліги чемпіонів', 'чемпіонаті', 'трансфер', 'в оренду', 'оренди', 'вінгер', 'голкіпер', 'півзахисник', 'нападник',
   // Hebrew
-  'כדורגל', 'הליגה הלאומית', 'פרמייר ליג', 'ליגת האלופות', 'הליגה האירופית', 'ליגת הקונפרנס',
-  'לה ליגה', 'סרייה א', 'בונדסליגה', 'גביע המדינה', 'גביע הטוטו', 'מונדיאל', 'שוער', 'חלוץ',
-  'פנדל', 'שער ', 'שערים', 'נבחרת', 'פגרת נבחרות', 'מוקדמות', 'ליגת האומות', 'ליברפול', 'ארסנל', "צ'לסי", "מנצ'סטר", 'טוטנהאם',
-  'יובנטוס', "פ.ס.ז'", 'אינטר מילאן', 'מילאן', 'נאפולי', 'אמבפה', 'הולאנד', 'ליאו מסי', 'רונאלדו',
+  'כדורגל', 'כדורגלן', 'הליגה הלאומית', 'ליגת העל בכדורגל', 'פרמייר ליג', 'ליגת האלופות', 'הליגה האירופית', 'ליגת הקונפרנס',
+  'לה ליגה', 'סרייה א', 'בונדסליגה', 'גביע המדינה', 'גביע הטוטו', 'מונדיאל', 'שוער', 'חלוץ', 'קשר ', 'בלם ', 'מגן ימני', 'מגן שמאלי',
+  'פנדל', 'פנדלים', 'נבדל', 'כרטיס אדום', 'כרטיס צהוב', 'שער ', 'שערים', 'נבחרת הכדורגל', 'פגרת נבחרות',
+  'מוקדמות המונדיאל', 'מוקדמות היורו', 'מוקדמות ליגת האלופות', 'מוקדמות הקונפרנס', 'מוקדמות האירופית', 'ליגת האומות',
+  'פלייאוף עליון', 'פלייאוף תחתון', 'בתוספת הזמן',
+  'ליברפול', 'ארסנל', "צ'לסי", "מנצ'סטר", 'טוטנהאם', 'יובנטוס', "פ.ס.ז'", 'אינטר מילאן', 'מילאן', 'נאפולי', 'אמבפה', 'הולאנד', 'ליאו מסי', 'רונאלדו',
 ];
 
 const BASKETBALL = [
@@ -29,9 +31,12 @@ const BASKETBALL = [
   'wembanyama', 'point guard', 'rebounds', 'triple-double', 'three-pointer',
   'баскетбол', 'євроліг', 'евролиг',
   // Hebrew
-  'כדורסל', 'יורוליג', 'יורוקאפ', 'ווינר', 'אן.בי.איי', 'ליגת ווינר', 'ליגת העל בכדורסל', 'שלשה', 'שלשות', 'ריבאונד',
-  'לייקרס', 'סלטיקס', 'ווריורס', 'ניקס', 'בלייזרס', 'פורטלנד', 'ז\'לגיריס', 'לברון', 'דונצ\'יץ\'', 'יוקיץ\'', 'יאניס', 'טריפל דאבל', 'פיינל פור', 'פלייאוף',
-  " נק' ", ' נק` ', " ריב' ", ' ריב` ', " אס' ", ' אס` ','ריבאונדים', 'אסיסטים', 'פרקט', 'גארד', 'פורוורד', 'סנטר ',
+  'כדורסל', 'כדורסלן', 'יורוליג', 'יורוקאפ', 'יורובאסקט', 'פיב"א', 'פיבא', 'ווינר', 'אן.בי.איי', 'ליגת ווינר', 'ליגת העל בכדורסל',
+  'נבחרת הכדורסל', 'שלשה', 'שלשות', 'ריבאונד', 'ריבאונדים', 'אסיסטים', 'דאבל דאבל', 'טריפל דאבל', 'פיינל פור',
+  'סדרת פלייאוף', 'פלייאוף היורוליג', 'פלייאוף ה-nba', 'פלייאוף ווינר',
+  'דאנק', 'הטבעה', 'זריקות עונשין', 'עבירה חמישית', 'באזר ביטר', 'רבע ראשון', 'רבע שני', 'רבע שלישי', 'רבע רביעי',
+  'לייקרס', 'סלטיקס', 'ווריורס', 'ניקס', 'בלייזרס', 'פורטלנד', 'ז\'לגיריס', 'לברון', 'דונצ\'יץ\'', 'יוקיץ\'', 'יאניס',
+  " נק' ", ' נק` ', " ריב' ", ' ריב` ', " אס' ", ' אס` ', 'פרקט', 'רכז ', 'גארד', 'פורוורד', 'סמול פורוורד', 'פאוור פורוורד', 'סנטר ',
 ];
 
 const FOOTBALL_US = FOOTBALL.filter((k) => k !== 'football');
@@ -76,28 +81,102 @@ const ISRAEL = [
 // games, Italian politics), and they were all marked Israeli and lifted up the main page.
 const ISRAEL_FOREIGN = [
   'israel', 'israil', 'izrael', 'israele', 'izraeli', 'izraelsk', 'tel aviv', 'tel-aviv', 'tel awiw',
-  'makabi', 'makkabi', 'maccabi hajfa', 'hapoel', 'hapoel hajfa', 'beitar', ' betar ',
+  'makabi', 'makkabi', 'maccabi hajfa', 'hapoel', 'hapoel hajfa', 'beitar', ' betar ', 'beer scheva', 'be\'er scheva', 'beerscheba',
   'ισραηλ', 'μακαμπι', 'χαποελ', 'μπειταρ', 'τελ αβιβ',
-  'израел', 'израиль', 'израил', 'ізраїл', 'макаби', 'маккаби', 'макабі', 'маккабі', 'хапоел', 'хапоель', 'гапоель', 'апоел тел', 'апоел йерусалим', 'бейтар', 'тель-авив', 'тел авив', 'тель-авів', 'тел-авів',
+  'израел', 'израиль', 'израил', 'ізраїл', 'макаби', 'маккаби', 'макабі', 'маккабі', 'хапоел', 'хапоель', 'хапоэль', 'гапоель', 'апоел тел', 'апоел йерусалим', 'бейтар', 'тель-авив', 'тел авив', 'тель авив', 'тель-авів', 'тел-авів',
+  'مكابي', 'هبوعيل', 'بيتار', 'تل أبيب', 'تل ابيب',
   'イスラエル', 'マッカビ', 'ハポエル',
 ];
 const plain = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
 const ISRAEL_FOREIGN_PLAIN = ISRAEL_FOREIGN.map((s) => plain(s.toLowerCase()));
+
+// Bare "Israel" is also a common given name / surname (especially in Latin America, Nigeria, NZ:
+// "Valmir Israel", "Israel Reyes", "Israel Adesanya", "Israel Damonte"). Strip person-name uses on
+// original-case text before matching bare "israel" so they stay in World sport instead of Israeli sport.
+const NOT_PERSON_WORD = new Set([
+  // English / Spanish / Portuguese / French / Italian / German prepositions, articles, conjunctions
+  'the', 'a', 'an', 'in', 'on', 'at', 'to', 'from', 'for', 'of', 'by', 'with', 'without', 'against', 'vs', 'v', 'versus',
+  'over', 'under', 'after', 'before', 'between', 'into', 'out', 'off', 'about', 'around', 'through', 'during', 'near',
+  'and', 'or', 'but', 'as', 'if', 'when', 'while', 'where', 'why', 'how', 'who', 'what', 'than', 'that', 'this', 'is',
+  'are', 'was', 'were', 'be', 'been', 'will', 'would', 'can', 'could', 'may', 'might', 'must', 'should', 'has', 'have',
+  'had', 'do', 'does', 'did', 'not', 'no', 'now', 'still', 'just', 'here', 'there', 'only', 'also', 'even', 'back',
+  'de', 'del', 'da', 'do', 'das', 'dos', 'el', 'la', 'los', 'las', 'le', 'les', 'du', 'des', 'en', 'em', 'no', 'na',
+  'con', 'com', 'por', 'para', 'contra', 'contre', 'contro', 'gegen', 'pour', 'avec', 'sans', 'chez', 'vers', 'sur',
+  'dans', 'aus', 'nach', 'für', 'fur', 'mit', 'von', 'der', 'die', 'il', 'lo', 'gli', 'nel', 'nella', 'dalla', 'dal',
+  'per', 'tra', 'fra', 'al', 'alla', 'alle', 'se', 'su', 'un', 'una', 'y', 'e', 'o', 'u', 'et', 'und',
+  // Sports, institutions, national-team & headline words
+  'team', 'national', 'premier', 'league', 'cup', 'open', 'super', 'state', 'football', 'soccer', 'basketball', 'sport',
+  'sports', 'olympic', 'olympics', 'association', 'federation', 'fa', 'u17', 'u18', 'u19', 'u20', 'u21', 'u23', 'women',
+  'men', 'youth', 'junior', 'senior', 'squad', 'roster', 'selection', 'selecao', 'seleccion', 'equipo', 'nations',
+  'world', 'euro', 'eurobasket', 'euroleague', 'eurocup', 'champions', 'europa', 'conference', 'uefa', 'fifa', 'fiba',
+  'ioc', 'nba', 'ufc', 'atp', 'wta', 'davis', 'billie', 'qualifier', 'qualifiers', 'qualifying', 'match', 'game',
+  'clash', 'tie', 'derby', 'final', 'semifinal', 'quarterfinal', 'group', 'round', 'stage', 'camp', 'training', 'tour',
+  'trip', 'visit', 'return', 'exit', 'win', 'wins', 'won', 'beat', 'beats', 'defeat', 'defeats', 'defeated', 'loss',
+  'lose', 'loses', 'lost', 'draw', 'draws', 'drew', 'victory', 'triumph', 'shock', 'shocks', 'stun', 'stuns', 'upset',
+  'hold', 'holds', 'held', 'face', 'faces', 'faced', 'play', 'plays', 'played', 'host', 'hosts', 'hosted', 'advance',
+  'advances', 'qualify', 'qualifies', 'top', 'tops', 'edge', 'edges', 'drop', 'drops', 'fall', 'falls', 'miss', 'misses',
+  'ban', 'banned', 'banning', 'suspend', 'suspended', 'boycott', 'protest', 'protests', 'security', 'drama', 'crisis',
+  'row', 'coach', 'manager', 'boss', 'captain', 'star', 'stars', 'player', 'players', 'fans', 'supporters', 'media',
+  'press', 'news', 'today', 'tonight', 'tomorrow', 'yesterday', 'set', 'ready', 'forced', 'cleared', 'named', 'calls',
+  'called', 'seeks', 'wants', 'hopes', 'aims', 'prepares', 'begins', 'starts', 'ends', 'returns', 'moves', 'joins',
+  'leaves', 'stays', 'keeps', 'gets', 'makes', 'takes', 'gives', 'finds', 'says', 'said', 'tells', 'told', 'confirms',
+  'denies', 'announces', 'reveals', 'admits', 'claims', 'warns', 'urges', 'backs', 'slams', 'blasts', 'praises', 'hails',
+  'eyes', 'targets', 'signs', 'signed', 'hires', 'fires', 'sacks', 'appoints', 'picks', 'names', 'war', 'conflict',
+  'gaza', 'iran', 'lebanon', 'syria', 'egypt', 'jordan', 'pro', 'anti', 'ex', 'former', 'live', 'watch', 'free',
+  // Common opponent countries & Israeli cities
+  'italy', 'france', 'belgium', 'norway', 'estonia', 'moldova', 'spain', 'germany', 'england', 'scotland', 'wales',
+  'poland', 'ukraine', 'greece', 'turkey', 'serbia', 'croatia', 'romania', 'bulgaria', 'hungary', 'czechia', 'austria',
+  'switzerland', 'netherlands', 'portugal', 'brazil', 'argentina', 'usa', 'canada', 'japan', 'australia', 'iceland',
+  'sweden', 'denmark', 'finland', 'cyprus', 'slovenia', 'slovakia', 'lithuania', 'latvia', 'georgia', 'armenia',
+  'tel', 'haifa', 'jerusalem', 'netanya', 'ashdod', 'eilat', 'beer', 'petah', 'kiryat', 'rishon', 'holon', 'herzliya',
+]);
+const normWord = (w) => plain(String(w || '').toLowerCase());
+const isLikelyNameWord = (w) => /^[A-Z\u00C0-\u00D6\u00D8-\u00DE][a-z\u00DF-\u00F6\u00F8-\u00FF'-]{1,}$/.test(w) && !NOT_PERSON_WORD.has(normWord(w));
+const PRE_COUNTRY = /\b(de|del|da|do|of|in|from|against|vs\.?|versus|contra|contre|contro|gegen|team|sele[çc][ãa]o|selecci[óo]n)\s+$/i;
+
+export function stripIsraelPersonNames(raw) {
+  let s = String(raw || '');
+  // "Israel Reyes", "Israel Adesanya", "Israel Damonte" (given name + capitalized surname)
+  s = s.replace(/\bIsrael\s+([A-Z\u00C0-\u00D6\u00D8-\u00DE][a-z\u00DF-\u00F6\u00F8-\u00FF'-]{1,})\b/g, (m, next, offset) => {
+    const before = s.slice(Math.max(0, offset - 20), offset);
+    if (PRE_COUNTRY.test(before)) return m;
+    return isLikelyNameWord(next) ? ' ' : m;
+  });
+  // "Valmir Israel", "José Israel" (capitalized given name + surname Israel, not followed by 's)
+  s = s.replace(/\b([A-Z\u00C0-\u00D6\u00D8-\u00DE][a-z\u00DF-\u00F6\u00F8-\u00FF'-]{1,})\s+Israel\b(?!['’]s\b)/g, (m, prev) => {
+    return isLikelyNameWord(prev) ? ' ' : m;
+  });
+  return s;
+}
+
 export function israelEvidence(text) {
-  const low = String(text || '').toLowerCase();
+  const low = stripIsraelPersonNames(text).toLowerCase();
   return hits(low, ISRAEL) > 0 || hits(plain(low), ISRAEL_FOREIGN_PLAIN) > 0;
 }
 
-// Israeli clubs/people that point to one sport (used only when a story names no sport)
+// Israeli clubs/arenas/people that point to one sport
 const IL_BASKETBALL = [
-  'ליגת ווינר', 'גביע ווינר', 'יורוליג', 'יורוקאפ', 'הפועל חולון', 'בני הרצליה', 'מכבי ראשון', 'הפועל גליל עליון',
-  'עירוני נס ציונה', 'הפועל העמק', 'מכבי עיר נחל', 'אוברדוביץ', 'איטודיס', 'קטש', 'לורנזו בראון', 'לופטון',
-  'בלאט', 'טוני פארקר', 'wbl', 'winner league', 'euroleague',
+  'ליגת ווינר', 'גביע ווינר', 'יורוליג', 'יורוקאפ', 'ליגת העל בכדורסל', 'מנהלת הליגה בכדורסל',
+  'הפועל חולון', 'בני הרצליה', 'מכבי ראשון', 'הפועל גליל עליון', 'הפועל גלבוע', 'גלבוע גליל',
+  'עירוני נס ציונה', 'הפועל העמק', 'מכבי עיר נחל', 'מכבי רמת גן', 'עירוני רמת גן', 'הפועל עפולה',
+  'אליצור נתניה', 'עירוני קריית אתא', 'קריית אתא', 'עירוני אילת', 'הפועל אילת', 'באר שבע/דימונה',
+  'מנורה מבטחים', 'היכל מנורה', 'יד אליהו', 'פיס ארנה', 'היכל שלמה', 'דרייב אין', 'היכל הטוטו חולון', 'בית מכבי',
+  'אוברדוביץ', 'איטודיס', 'קטש', 'לורנזו בראון', 'לופטון', 'בלאט', 'טוני פארקר',
+  'עופר ינאי', 'שמעון מזרחי', 'מתן אדלסון', 'יונתן אלון', 'דני פרנקו', 'גיא גודס', 'שרון דרוקר', 'אורן אהרוני', 'רמי הדר', 'אריאל בית הלחמי',
+  'wbl', 'winner league', 'euroleague', 'menora mivtachim', 'pais arena', 'hapoel holon', 'bnei herzliya', 'ironi ness ziona', 'maccabi ramat gan', 'itoudis', 'kattash', 'ofer yannay',
 ];
 const IL_FOOTBALL = [
-  'ליגת העל', 'הליגה הלאומית', 'גביע הטוטו', 'בית"ר', 'ביתר', 'מכבי חיפה', 'באר שבע', 'בני סכנין', 'מכבי נתניה',
-  'מ.ס. אשדוד', 'הפועל חיפה', 'קריית שמונה', 'בני ריינה', 'הפועל חדרה', 'מכבי בני ריינה', 'בן שמעון',
+  'ליגת העל', 'ליגת העל בכדורגל', 'הליגה הלאומית', 'גביע הטוטו', 'פלייאוף עליון', 'פלייאוף תחתון',
+  'מנהלת הליגות לכדורגל', 'ההתאחדות לכדורגל',
+  'בית"ר', 'ביתר', 'מכבי חיפה', 'באר שבע', 'בני סכנין', 'מכבי נתניה',
+  'מ.ס. אשדוד', 'הפועל חיפה', 'קריית שמונה', 'בני ריינה', 'הפועל חדרה', 'מכבי בני ריינה',
+  'עירוני טבריה', 'הפועל פתח תקווה', 'מכבי פתח תקווה', 'בני יהודה', 'מכבי יפו', 'הפועל כפר סבא',
+  'הפועל רמת גן', 'הפועל נוף הגליל', 'הפועל עכו', 'הפועל אום אל פאחם', 'מכבי הרצליה', 'סקציה נס ציונה',
+  'בלומפילד', 'אצטדיון טדי', 'בטדי', 'לטדי', 'סמי עופר', 'אצטדיון טרנר', 'בטרנר', 'לטרנר',
+  'אצטדיון גרין', 'אצטדיון המושבה', 'אצטדיון שלמה ביטוח', 'אצטדיון נתניה', 'אצטדיון דוחא', 'אצטדיון י"א',
+  'בן שמעון', 'גולדהאר', 'אלונה ברקת', 'יעקב שחר', 'ברק אברמוב', 'ברק בכר', 'זיו אריה', 'קוז\'וק', 'קוזוך', 'אליניב ברדה', 'רוני לוי',
   'ligat', 'beitar', 'maccabi haifa', 'beer-sheva', 'beersheba', 'sakhnin',
+  'bloomfield', 'teddy stadium', 'sammy ofer', 'turner stadium', 'ironi tiberias', 'hapoel petah tikva', 'maccabi petah tikva', 'bnei yehuda', 'maccabi netanya', 'hapoel haifa',
 ];
 
 // Olympic / other Israeli sport (only relevant together with Israeli context)
@@ -186,7 +265,8 @@ const sportFromUrl = (link) => {
 const NOT_CLUBS = /beitar illit|ביתר עילית|בית"ר עילית|maccabi games|מכביה/g;
 
 export function classify(item, source, ctx) {
-  const text = (' ' + lower(`${item.title} ${item.summary}`) + ' ').replace(NOT_CLUBS, ' ');
+  const rawText = `${item.title || ''} ${item.summary || ''}`;
+  const text = (' ' + lower(rawText) + ' ').replace(NOT_CLUBS, ' ');
   const titleText = (' ' + lower(item.title) + ' ').replace(NOT_CLUBS, ' ');
 
   const athletes = ctx.matchers.players(text);
@@ -212,10 +292,13 @@ export function classify(item, source, ctx) {
 
   // Israeli sport at home (clubs, leagues, national teams) — separate from Israelis abroad
   // Direct foreign feeds (Ukrainian, Greek, Serbian, Turkish, Polish…) also recognize Israeli clubs in their own scripts via israelEvidence()
-  const israel = !!((source.israel && !source.google) || israelEvidence(text));
+  const rawNoClubs = (' ' + rawText + ' ').replace(new RegExp(NOT_CLUBS.source, 'gi'), ' ');
+  const israel = !!((source.israel && !source.google) || israelEvidence(rawNoClubs));
   const israelOther = israel && sport === 'other' && hits(text, ISRAEL_OTHER) > 0;
   const ib = hits(text, IL_BASKETBALL);
-  const ifb = hits(text, IL_FOOTBALL);
+  // "ליגת העל בכדורסל" and "באר שבע/דימונה" are basketball, not football
+  const fbText = text.replace(/ליגת העל (?:לנשים )?בכדורסל|באר שבע\/דימונה/g, ' ');
+  const ifb = hits(fbText, IL_FOOTBALL);
 
   // Mixed feeds (general news sites): drop items that don't look like sport at all
   // (decided before the fallback below, so e.g. a food article mentioning Israel isn't treated as football)

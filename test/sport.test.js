@@ -33,6 +33,13 @@ const CASES = [
   ['West Ham striker ruled out for six weeks', 'football', { source: { sport: 'football' } }],
   // a sports story in a non-sport section stays (SR-04); a car review there is still dropped
   ['LeBron James opens up about family life in rare interview', 'basketball', { link: 'https://example.com/lifestyle/lebron-interview' }],
+  // Israeli football vs basketball disambiguation (shared clubs, arenas, playoffs, national teams)
+  ['נבחרת ישראל בכדורסל ניצחה את סלובניה במוקדמות', 'basketball'],
+  ['דרמה בהיכל מנורה: עופר ינאי מגיב לאחר הניצחון של הפועל תל אביב', 'basketball'],
+  ['ליגת העל בכדורסל: מכבי תל אביב גברה על הפועל ירושלים בפיס ארנה', 'basketball'],
+  ['הפועל באר שבע/דימונה גברה על מכבי רמת גן', 'basketball'],
+  ['מכבי תל אביב נערכת למשחק בבלומפילד', 'football'],
+  ['הקרב על הפלייאוף העליון: מכבי תל אביב תארח את הפועל תל אביב', 'football'],
 ];
 
 for (const [title, want, opt = {}] of CASES) {

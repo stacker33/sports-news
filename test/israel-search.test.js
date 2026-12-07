@@ -51,3 +51,38 @@ test('"Ironi" counts only as a word: "ironic", "ironiza", "ironically" are not I
     assert.equal(run(t, 'bbc-sport').israel, false, t);
   for (const t of ['Ironi Kiryat Shmona sign a new striker', 'Ironi Tiberias coach sacked']) assert.equal(run(t, 'bbc-sport').israel, true, t);
 });
+
+test('"Israel" as a person name (Latin America, UFC, etc.) is not marked Israeli; real Israel stories stay Israeli', () => {
+  for (const [title, summary = ''] of [
+    ['Comercial inicia preparação para 2027', 'O treinador Valmir Israel reuniu o elenco nesta segunda-feira'],
+    ['Israel Reyes renova contrato con el América hasta 2029'],
+    ['Israel Adesanya targets UFC return in summer'],
+    ['Israel Damonte dejó de ser el entrenador de Sarmiento'],
+    ['José Israel firma con el club de segunda división'],
+  ]) {
+    const t = classify({ title, summary, link: 'https://news.example/a' }, src('ge-globo'), ctx);
+    assert.equal(t.israel, false, `${title} ${summary}`);
+  }
+  for (const title of [
+    'Seleção de Israel anuncia convocados',
+    'Israel beat Norway 2-1 in World Cup qualifying',
+    'Norway Beat Israel To Reach Playoffs',
+    'Israel National Team roster announced',
+    "Israel's Deni Avdija scores 30 points",
+    'Maccabi Tel Aviv sign striker as coach Valmir Israel watches',
+  ]) {
+    const t = classify({ title, summary: '', link: 'https://news.example/a' }, src('bbc-sport'), ctx);
+    assert.equal(t.israel, true, title);
+  }
+});
+
+test('multilingual club spellings (Arabic, Russian, German) are recognized on direct feeds', () => {
+  for (const title of [
+    'مكابي تل أبيب يتعاقد مع لاعب جديد',
+    'هبوعيل تل أبيب يخسر في الدوري',
+    'Хапоэль Тель-Авив проиграл в чемпионате',
+    'Hapoel Be\'er Scheva gewinnt im Pokal',
+  ]) {
+    assert.equal(run(title, 'bbc-sport').israel, true, title);
+  }
+});

@@ -132,11 +132,11 @@ export function decideSport(ev, ent, pred, feats = []) {
   const kwSport = f || b ? (b > f ? 'basketball' : f > b ? 'football' : null) : null;
   if (kwSport && Math.abs(f - b) >= 2) return { sport: kwSport, why: 'kw' };
   if (feats.includes('#score-high') && !kwSport) return { sport: 'basketball', why: 'score' }; // 98:102
+  if (ev.israel && ev.ib !== ev.ifb) return { sport: ev.ib > ev.ifb ? 'basketball' : 'football', why: 'il-clubs' };
   if (pred && pred.p >= 0.8 && pred.known >= 2) return { sport: pred.sport, why: 'model' };
   if (kwSport) return { sport: kwSport, why: 'kw-weak' };
   if (ev.athleteSport) return { sport: ev.athleteSport, why: 'athlete' };
   if (pred && pred.p >= 0.6) return { sport: pred.sport, why: 'model-weak' };
-  if (ev.israel && ev.ib + ev.ifb > 0) return { sport: ev.ib > ev.ifb ? 'basketball' : 'football', why: 'il-clubs' };
   if (f && f === b) return { sport: 'football', why: 'tie' };
   // Israeli club/national-team story with no sport word (a section that isn't sport was already dropped above)
   // Israeli story with no sport evidence: uncertain — shown with ❓ (best guess: the model's, else football)
