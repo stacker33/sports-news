@@ -10,8 +10,9 @@ const FOOTBALL = [
   'juventus', 'inter milan', 'ac milan', 'napoli', 'roma', 'dortmund', 'psg', 'paris saint-germain',
   'ajax', 'benfica', 'porto', 'celtic', 'rangers', 'mbappe', 'mbappé', 'haaland', 'messi', 'ronaldo', 'salah',
   'guardiola', 'ancelotti', 'zidane', 'here we go',
-  // Spanish / Italian / French / German
+  // Spanish / Italian / French / German / Cyrillic (Ukrainian, Russian, Serbian, Bulgarian)
   'fútbol', 'futbol', 'calcio', 'fichaje', 'mercato', 'fußball', 'fussball', 'golazo', 'bundesliga',
+  'футбол', 'шахтар', 'динамо', 'ліга чемпіонів', 'ліги чемпіонів', 'чемпіонаті', 'трансфер', 'оренд', 'вінгер', 'голкіпер', 'півзахисник', 'нападник',
   // Hebrew
   'כדורגל', 'הליגה הלאומית', 'פרמייר ליג', 'ליגת האלופות', 'הליגה האירופית', 'ליגת הקונפרנס',
   'לה ליגה', 'סרייה א', 'בונדסליגה', 'גביע המדינה', 'גביע הטוטו', 'מונדיאל', 'שוער', 'חלוץ',
@@ -26,6 +27,7 @@ const BASKETBALL = [
   'pistons', 'rockets', 'san antonio spurs', 'pacers', 'hawks', 'bulls', 'wizards', 'miami heat', 'orlando magic',
   'sacramento kings', 'utah jazz', 'phoenix suns', 'oklahoma city thunder', 'brooklyn nets', 'zalgiris', 'lebron', 'curry', 'doncic', 'dončić', 'jokic', 'giannis',
   'wembanyama', 'point guard', 'rebounds', 'triple-double', 'three-pointer',
+  'баскетбол', 'євроліг', 'евролиг',
   // Hebrew
   'כדורסל', 'יורוליג', 'יורוקאפ', 'ווינר', 'אן.בי.איי', 'ליגת ווינר', 'ליגת העל בכדורסל', 'שלשה', 'שלשות', 'ריבאונד',
   'לייקרס', 'סלטיקס', 'ווריורס', 'ניקס', 'בלייזרס', 'פורטלנד', 'ז\'לגיריס', 'לברון', 'דונצ\'יץ\'', 'יוקיץ\'', 'יאניס', 'טריפל דאבל', 'פיינל פור', 'פלייאוף',
@@ -73,13 +75,15 @@ const ISRAEL = [
 // Israeli club. Google also returns loosely related articles (2026-10-29: Bolsonaro, Bogdanović in Houston, youth
 // games, Italian politics), and they were all marked Israeli and lifted up the main page.
 const ISRAEL_FOREIGN = [
-  'israel', 'israil', 'izrael', 'israele', 'tel aviv', 'tel-aviv', 'jerusalem', 'gerusalemme', 'jerusalen', 'makabi', 'makkabi', 'hapoel', 'beitar', 'betar',
+  'israel', 'israil', 'izrael', 'israele', 'izraeli', 'izraelsk', 'tel aviv', 'tel-aviv', 'tel awiw', 'jerusalem', 'gerusalemme', 'jerusalen', 'jerozolima',
+  'makabi', 'makkabi', 'maccabi hajfa', 'hapoel', 'hapoel hajfa', 'beitar', ' betar ',
   'ισραηλ', 'μακαμπι', 'χαποελ', 'μπειταρ', 'τελ αβιβ', 'ιερουσαλημ',
-  'израел', 'израиль', 'израил', 'макаби', 'маккаби', 'хапоел', 'бейтар', 'тель-авив', 'тел авив',
+  'израел', 'израиль', 'израил', 'ізраїл', 'макаби', 'маккаби', 'макабі', 'маккабі', 'хапоел', 'хапоель', 'гапоель', 'апоел тел', 'апоел йерусалим', 'бейтар', 'тель-авив', 'тел авив', 'тель-авів', 'тел-авів', 'єрусалим',
   'イスラエル', 'マッカビ', 'ハポエル',
 ];
 const plain = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
-export const israelEvidence = (text) => hits(text, ISRAEL) > 0 || hits(plain(text), ISRAEL_FOREIGN) > 0;
+const ISRAEL_FOREIGN_PLAIN = ISRAEL_FOREIGN.map((s) => plain(s.toLowerCase()));
+export const israelEvidence = (text) => hits(text, ISRAEL) > 0 || hits(plain(text), ISRAEL_FOREIGN_PLAIN) > 0;
 
 // Israeli clubs/people that point to one sport (used only when a story names no sport)
 const IL_BASKETBALL = [
@@ -135,7 +139,7 @@ export const SITE_TITLE = /^[-–\s]*[a-z0-9.-]+\.(com|net|org|co\.il|co\.uk)\s*
 // (DAZN and BeSoccer publish real news too, so their stream/widget pages are filtered by title instead)
 export const JUNK_PUBLISHER = /^(betmines|apwin|footballpredictions(\.net)?|懂球帝|dongqiudi|sofascore|flashscore|livescore|365scores|whoscored|fbref|oddspedia|forebet|windrawwin|predictz|footystats|aiscore|azscore|fctables|sportytrader|mightytips|tips\.gg)$/i;
 // betting / odds / live-score widgets / puzzles / static stats & player-profile pages: not news (any language)
-export const JUNK_TITLE = /\b(odds(?!-on)|betting tips|bet365|predictions? (and|&) (picks|tips)|picks and predictions?|live scores?|related matches|match centre|melhores odds|apuestas|pron[oó]stico|cuotas|quote e pronostici|scommesse|wettquoten|cotes|bahis oranlar[ıi]|στοίχημα|kvote|ao vivo|en vivo|en directo|minuto a minuto|in diretta|liveticker|per 90|stats for .{2,40}?\d{4}\/\d{4}|spielstatistik|ficha de jogo|statistiques et donn[ée]es|statistiche e dati|alle transfers & bisherige vereine|watch online for free|watch .{1,45} live stream online|live\s*·\s*stream\s*·\s*lineups|livestream,\s*tipp|jetzt schauen|where to watch .{1,45} live stream|fantasy|start.{0,4}sit|connections: sports edition|wordle|crossword|puzzle no\.?|hints and answers|live \d{1,2}-\d{1,2}-\d{2})\b|-\s*player profile\b|\bplayer profile\s*[-–|]|^(?:basketball|football|soccer)\s*\|\s*[^|:]{2,40}\s+vs\.?\s+[^|:]{2,40}$|kaç yaşında.{0,40}(kilo|maaş|kimdir|boyu)/i;
+export const JUNK_TITLE = /\b(odds(?!-on)|betting tips|bet365|predictions? (and|&) (picks|tips)|picks and predictions?|live scores?|related matches|match centre|melhores odds|apuestas|pron[oó]stico|cuotas|quote e pronostici|scommesse|wettquoten|cotes|bahis oranlar[ıi]|στοίχημα|kvote|ao vivo|en vivo|en directo|minuto a minuto|in diretta|liveticker|per 90|stats for .{2,40}?\d{4}\/\d{4}|spielstatistik|ficha de jogo|statistiques et donn[ée]es|statistiche e dati|alle transfers & bisherige vereine|watch online for free|watch .{1,45} live stream online|live\s*·\s*stream\s*·\s*lineups|livestream,\s*tipp|jetzt schauen|where to watch .{1,45} live stream|fantasy|start.{0,4}sit|connections: sports edition|wordle|crossword|puzzle no\.?|hints and answers|live \d{1,2}-\d{1,2}-\d{2})\b|élő eredmények|živě\s*[–-]\s*přenos|-\s*player profile\b|\bplayer profile\s*[-–|]|^(?:basketball|football|soccer)\s*\|\s*[^|:]{2,40}\s+vs\.?\s+[^|:]{2,40}$|kaç yaşında.{0,40}(kilo|maaş|kimdir|boyu)/i;
 
 // "Free live stream" spam pages (they flood Google News searches for a match: "[!LIVESTREAMs!]Tv] Eagles vs Jaguars
 // 𝐋𝐈𝐕𝐄 Ｆｒｅｅ", "【LIVESTREAMS】FREE] Ipswich vs Forest Reddit Streams"; 476 visible on 2026-10-23). Real outlets'
@@ -204,8 +208,8 @@ export function classify(item, source, ctx) {
   }
 
   // Israeli sport at home (clubs, leagues, national teams) — separate from Israelis abroad
-  // a Google News search for Israeli clubs (source.israel + google) needs the article itself to name Israel / a club
-  const israel = !!((source.israel && (!source.google || israelEvidence(text))) || hits(text, ISRAEL) > 0);
+  // Direct foreign feeds (Ukrainian, Greek, Serbian, Turkish, Polish…) also recognize Israeli clubs in their own scripts via israelEvidence()
+  const israel = !!((source.israel && !source.google) || israelEvidence(text));
   const israelOther = israel && sport === 'other' && hits(text, ISRAEL_OTHER) > 0;
   const ib = hits(text, IL_BASKETBALL);
   const ifb = hits(text, IL_FOOTBALL);

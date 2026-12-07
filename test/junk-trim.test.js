@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isStreamSpam, JUNK_TITLE, JUNK_PUBLISHER } from '../src/classify.js';
+import { isStreamSpam, JUNK_TITLE, JUNK_PUBLISHER, classify, israelEvidence } from '../src/classify.js';
+import { SOURCES, GN_LOCALES } from '../config/sources.js';
 import { fixSportsHe } from '../src/translate.js';
 import { fillSummaries } from '../src/summaries.js';
 import { trimLocal } from '../src/trim.js';
@@ -70,6 +71,41 @@ test('junk publishers, stats/profile pages, and Live->חי translation fix', asy
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test('multilingual discovery: Ukrainian/Polish/Bulgarian Israeli-club recognition on direct & search feeds, no APOEL or Swedish false positives', () => {
+  const emptyCtx = { matchers: { players: () => [], teams: () => [] }, athleteSport: {} };
+  // Real missed story (2026-12-07): Prosper Obah (Shakhtar) linked to Maccabi Tel Aviv in Ukrainian press
+  const ukDirect = classify(
+    { title: "Вінгер Шахтаря може продовжити кар'єру в ізраїльському Маккабі – ЗМІ", summary: '', link: 'https://football24.ua/1' },
+    { id: 'football24-ua', lang: 'uk', country: 'Ukraine', assist: true },
+    emptyCtx
+  );
+  assert.equal(ukDirect.israel, true, 'Ukrainian direct RSS recognizes Маккабі / ізраїльському');
+  assert.equal(ukDirect.sport, 'football');
+  assert.equal(ukDirect.offTarget, false);
+
+  const ukLeague = classify(
+    { title: 'Легіонер "Шахтаря" може продовжити кар\'єру в чемпіонаті Ізраїлю', summary: '', link: 'https://sport.ua/1' },
+    { id: 'il-world-uk', lang: 'uk', google: true, israel: true },
+    emptyCtx
+  );
+  assert.equal(ukLeague.israel, true, 'NFD-safe matching preserves Ukrainian Ізраїлю (ї)');
+  assert.equal(ukLeague.offTarget, false);
+
+  // Bulgarian Hapoel Tel Aviv matches, Cypriot APOEL Nicosia does NOT
+  assert.equal(israelEvidence('бъдещето на илайджа брайънт в апоел тел авив е под въпрос'), true);
+  assert.equal(israelEvidence('апоел никозия победи омония в кипър'), false);
+  // Swedish "arbetar" ("works") never triggers "betar"
+  assert.equal(israelEvidence('malmö ff arbetar på ny värvning inför säsongen'), false);
+  // Polish spelling
+  assert.equal(israelEvidence('maccabi tel awiw szuka nowego skrzydłowego'), true);
+
+  // Every configured source has a unique id and non-empty URL
+  const ids = SOURCES.map((s) => s.id);
+  assert.equal(new Set(ids).size, ids.length, 'all source IDs unique');
+  for (const s of SOURCES) assert.ok(s.url && /^https:\/\//.test(s.url), s.id);
+  assert.ok(GN_LOCALES.uk && GN_LOCALES.pl && GN_LOCALES.ro && GN_LOCALES.hr && GN_LOCALES.bg);
 });
 
 test('the save-time trim drops only old local-source articles with nothing to show', () => {

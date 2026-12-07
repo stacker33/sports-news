@@ -108,12 +108,22 @@ export const SOURCES = [
   { id: 'il-world-sr', name: 'Google News', url: gnews("(Makabi OR Hapoel OR Макаби OR Хапоел) when:1d", 'sr'), lang: 'sr', weight: 1, google: true, israel: true, mixed: true, every: 10 },
   { id: 'il-world-pt', name: 'Google News', url: gnews("(\"Maccabi Tel Aviv\" OR \"Maccabi Haifa\" OR \"Hapoel Beer Sheva\" OR \"Hapoel Tel Aviv\" OR \"Hapoel Jerusalem\" OR \"Beitar Jerusalem\") when:1d", 'pt'), lang: 'pt', weight: 1, google: true, israel: true, mixed: true, every: 10 },
   { id: 'il-world-nl', name: 'Google News', url: gnews("(\"Maccabi Tel Aviv\" OR \"Maccabi Haifa\" OR \"Hapoel Beer Sheva\" OR \"Hapoel Tel Aviv\" OR \"Hapoel Jerusalem\" OR \"Beitar Jerusalem\") when:1d", 'nl'), lang: 'nl', weight: 1, google: true, israel: true, mixed: true, every: 10 },
+  // Eastern & Central Europe (key transfer markets for Israeli clubs: Ukraine, Poland, Romania, Croatia, Bulgaria, Hungary, Czechia, Russian-speaking press)
+  { id: 'il-world-uk', name: 'Google News', url: gnews("(Маккабі OR Хапоель OR Гапоель OR Бейтар OR \"Maccabi Tel Aviv\" OR \"Maccabi Haifa\") when:1d", 'uk'), lang: 'uk', weight: 1, google: true, israel: true, mixed: true, every: 8 },
+  { id: 'il-world-pl', name: 'Google News', url: gnews("(\"Maccabi Tel Awiw\" OR \"Maccabi Hajfa\" OR \"Hapoel\" OR \"Beitar\" OR \"Maccabi Tel Aviv\") when:1d", 'pl'), lang: 'pl', weight: 1, google: true, israel: true, mixed: true, every: 10 },
+  { id: 'il-world-ro', name: 'Google News', url: gnews("(\"Maccabi Tel Aviv\" OR \"Maccabi Haifa\" OR \"Hapoel\" OR \"Beitar\") when:1d", 'ro'), lang: 'ro', weight: 1, google: true, israel: true, mixed: true, every: 10 },
+  { id: 'il-world-hr', name: 'Google News', url: gnews("(\"Maccabi Tel Aviv\" OR \"Maccabi Haifa\" OR \"Hapoel\" OR \"Beitar\" OR Makabi) when:1d", 'hr'), lang: 'hr', weight: 1, google: true, israel: true, mixed: true, every: 10 },
+  { id: 'il-world-bg', name: 'Google News', url: gnews("(Макаби OR \"Апоел Тел\" OR Хапоел OR Бейтар OR \"Maccabi Tel Aviv\") when:1d", 'bg'), lang: 'bg', weight: 1, google: true, israel: true, mixed: true, every: 10 },
+  { id: 'il-world-hu', name: 'Google News', url: gnews("(\"Maccabi Tel-Aviv\" OR \"Maccabi Haifa\" OR \"Hapoel\" OR \"Beitar\" OR \"Maccabi Tel Aviv\") when:1d", 'hu'), lang: 'hu', weight: 1, google: true, israel: true, mixed: true, every: 10 },
+  { id: 'il-world-cs', name: 'Google News', url: gnews("(\"Maccabi Tel Aviv\" OR \"Maccabi Haifa\" OR \"Hapoel\" OR \"Beitar\") when:1d", 'cs'), lang: 'cs', weight: 1, google: true, israel: true, mixed: true, every: 10 },
+  { id: 'il-world-ru', name: 'Google News', url: gnews("(Маккаби OR Хапоэль OR Хапоел OR Бейтар) when:1d", 'ru-BY'), lang: 'ru', weight: 1, google: true, israel: true, mixed: true, every: 10 },
 
   // ---------- World football (English) ----------
   { id: 'bbc-football', name: 'BBC Sport', url: 'https://feeds.bbci.co.uk/sport/football/rss.xml', lang: 'en', weight: 3, sport: 'football' },
   { id: 'bbc-sport', name: 'BBC Sport', url: 'https://feeds.bbci.co.uk/sport/rss.xml', lang: 'en', weight: 3 },
-  { id: 'guardian-football', name: 'The Guardian', url: 'https://www.theguardian.com/football/rss', lang: 'en', weight: 3, sport: 'football' },
-  { id: 'guardian-sport', name: 'The Guardian', url: 'https://www.theguardian.com/sport/rss', lang: 'en', weight: 3 },
+  // The Guardian blocks GitHub Actions datacenter IPs (HTTP 403) on direct RSS; read via Google News site search
+  { id: 'guardian-football', name: 'The Guardian', url: gnews('site:theguardian.com/football when:1d', 'en-GB'), lang: 'en', weight: 3, sport: 'football', google: true, every: 4 },
+  { id: 'guardian-sport', name: 'The Guardian', url: gnews('site:theguardian.com/sport when:1d', 'en-GB'), lang: 'en', weight: 3, google: true, every: 5 },
   { id: 'sky-football', name: 'Sky Sports', url: 'https://www.skysports.com/rss/11095', lang: 'en', weight: 3, sport: 'football' },
   { id: 'sky-news', name: 'Sky Sports', url: 'https://www.skysports.com/rss/12040', lang: 'en', weight: 3 },
   { id: 'sky-transfers', name: 'Sky Sports', url: 'https://www.skysports.com/rss/12691', lang: 'en', weight: 3, sport: 'football' },
@@ -129,7 +139,7 @@ export const SOURCES = [
   { id: 'espn-mls', name: 'ESPN', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/news?limit=50', lang: 'en', weight: 2, parser: 'espn', sport: 'football', every: 5 },
   { id: 'independent-football', name: 'The Independent', url: 'https://www.independent.co.uk/sport/football/rss', lang: 'en', weight: 2, sport: 'football' },
   { id: 'standard-football', name: 'Evening Standard', url: 'https://www.standard.co.uk/sport/football/rss', lang: 'en', weight: 2, sport: 'football' },
-  { id: 'mirror-football', name: 'Mirror', url: 'https://www.mirror.co.uk/sport/football/?service=rss', lang: 'en', weight: 1, sport: 'football' },
+  { id: 'mirror-football', name: 'Mirror', url: gnews('site:mirror.co.uk/sport/football when:1d', 'en-GB'), lang: 'en', weight: 1, sport: 'football', google: true, every: 5 }, // direct ?service=rss retired (0 items)
   { id: 'yahoo-soccer', name: 'Yahoo Sports', url: 'https://sports.yahoo.com/soccer/rss/', lang: 'en', weight: 2, sport: 'football' },
   { id: 'football-italia', name: 'Football Italia', url: 'https://football-italia.net/feed/', lang: 'en', weight: 1, sport: 'football' },
   { id: 'fourfourtwo', name: 'FourFourTwo', url: 'https://www.fourfourtwo.com/feeds.xml', lang: 'en', weight: 1, sport: 'football' },
@@ -151,7 +161,7 @@ export const SOURCES = [
 
   // ---------- World basketball (English) ----------
   { id: 'bbc-basket', name: 'BBC Sport', url: 'https://feeds.bbci.co.uk/sport/basketball/rss.xml', lang: 'en', weight: 3, sport: 'basketball' },
-  { id: 'guardian-basket', name: 'The Guardian', url: 'https://www.theguardian.com/sport/basketball/rss', lang: 'en', weight: 3, sport: 'basketball' },
+  { id: 'guardian-basket', name: 'The Guardian', url: gnews('site:theguardian.com/sport (NBA OR basketball) when:2d', 'en-GB'), lang: 'en', weight: 3, sport: 'basketball', google: true, every: 5 },
   { id: 'cbs-nba', name: 'CBS Sports', url: 'https://www.cbssports.com/rss/headlines/nba/', lang: 'en', weight: 2, sport: 'basketball' },
   { id: 'yahoo-nba', name: 'Yahoo Sports', url: 'https://sports.yahoo.com/nba/rss/', lang: 'en', weight: 2, sport: 'basketball' },
   { id: 'realgm', name: 'RealGM', url: 'https://basketball.realgm.com/rss/wiretap/0/0.xml', lang: 'en', weight: 2, sport: 'basketball' },
@@ -275,7 +285,7 @@ export const SOURCES = [
   { id: 'bild-gn', name: 'Bild', url: gnews('site:bild.de/sport when:1d', 'de'), lang: 'de', country: 'Germany', weight: 2, google: true, every: 4 },
   { id: 'sport1-de-gn', name: 'Sport1', url: gnews('site:sport1.de when:1d', 'de'), lang: 'de', country: 'Germany', weight: 1, google: true, every: 5 },
   { id: 'dailymail-football', name: 'Daily Mail', url: 'https://www.dailymail.co.uk/sport/football/index.rss', lang: 'en', weight: 2, sport: 'football', every: 2, max: 60 },
-  { id: 'football-london', name: 'football.london', url: 'https://www.football.london/?service=rss', lang: 'en', weight: 1, sport: 'football', every: 3 },
+  { id: 'football-london', name: 'football.london', url: gnews('site:football.london when:1d', 'en-GB'), lang: 'en', weight: 1, sport: 'football', google: true, every: 5 }, // direct ?service=rss retired (0 items)
   { id: 'transfermarkt-en', name: 'Transfermarkt', url: 'https://www.transfermarkt.com/rss/news', lang: 'en', weight: 1, sport: 'football', every: 3 },
   { id: 'athletic-nba', name: 'The Athletic', url: 'https://www.nytimes.com/athletic/rss/nba/', lang: 'en', weight: 3, sport: 'basketball', every: 3 },
   { id: 'clutchpoints-nba', name: 'ClutchPoints', url: 'https://clutchpoints.com/nba/feed', lang: 'en', weight: 1, sport: 'basketball', every: 3 },
@@ -294,6 +304,10 @@ export const SOURCES = [
   { id: 'sportal-bg', name: 'Sportal.bg', url: 'https://sportal.bg/rss', lang: 'bg', country: 'Bulgaria', weight: 1, assist: true, every: 3 },
   { id: 'vecernji-hr', name: 'Večernji list', url: 'https://www.vecernji.hr/feeds/section/sport', lang: 'hr', country: 'Croatia', weight: 1, assist: true, every: 3 },
   { id: '24sata-hr', name: '24sata', url: 'https://www.24sata.hr/feeds/sport.xml', lang: 'hr', country: 'Croatia', weight: 1, assist: true, every: 3 },
+  // Ukraine (assist: only stories with an Israeli club/player, top club, or multi-outlet spread enter the radar)
+  { id: 'sport-ua', name: 'Sport.ua', url: 'https://sport.ua/uk/rss/all', lang: 'uk', country: 'Ukraine', weight: 2, assist: true, every: 3 },
+  { id: 'football24-ua', name: 'Футбол 24', url: 'https://football24.ua/rss/all.xml', lang: 'uk', country: 'Ukraine', weight: 2, sport: 'football', assist: true, every: 3 },
+  { id: 'ua-football-gn', name: 'UA-Football', url: gnews('(site:ua-football.com OR site:ua.tribuna.com OR site:champion.com.ua) when:1d', 'uk'), lang: 'uk', country: 'Ukraine', weight: 1, google: true, assist: true, every: 5 },
   // Greece
   { id: 'pickandroll-gr', name: 'Pick and Roll', url: 'https://www.pickandroll.gr/feed/', lang: 'el', country: 'Greece', weight: 2, sport: 'basketball', assist: true, every: 3 },
   { id: 'sdna-gn', name: 'SDNA', url: gnews('site:sdna.gr when:1d', 'el'), lang: 'el', country: 'Greece', weight: 1, google: true, assist: true, every: 5 },
@@ -326,7 +340,6 @@ export const SOURCES = [
   { id: 'tsn-gn', name: 'TSN', url: gnews('site:tsn.ca when:1d', 'en-CA'), lang: 'en', country: 'Canada', weight: 1, google: true, assist: true, every: 8 },
   { id: 'globeandmail-sport', name: 'The Globe and Mail', url: 'https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/sports/', lang: 'en', country: 'Canada', weight: 1, assist: true, every: 5 },
   { id: 'abc-au-sport', name: 'ABC Sport', url: 'https://www.abc.net.au/news/feed/45924/rss.xml', lang: 'en', country: 'Australia', weight: 1, assist: true, every: 5 },
-  { id: 'foxsports-au', name: 'Fox Sports Australia', url: 'https://www.foxsports.com.au/content-feeds/football/', lang: 'en', country: 'Australia', weight: 1, sport: 'football', assist: true, every: 5 },
   // Argentina · Brazil · Uruguay · Costa Rica (Spanish / Portuguese)
   { id: 'clarin-dep', name: 'Clarín', url: 'https://www.clarin.com/rss/deportes/', lang: 'es', country: 'Argentina', weight: 2, assist: true, every: 3 },
   { id: 'tyc-gn', name: 'TyC Sports', url: gnews('site:tycsports.com when:1d', 'es-AR'), lang: 'es', country: 'Argentina', weight: 2, google: true, assist: true, every: 5 },
