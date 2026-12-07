@@ -3313,6 +3313,22 @@ $('topicForm').addEventListener('click', (e) => {
 
 // ---------- start ----------
 (async function start() {
+  // sticky ✕ close button + backdrop click on every <dialog class="dlg">
+  for (const dlg of document.querySelectorAll('dialog.dlg')) {
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'dlg-x';
+    x.textContent = '✕';
+    x.setAttribute('aria-label', 'סגירה');
+    x.title = 'סגירה (Esc)';
+    x.addEventListener('click', () => dlg.close());
+    dlg.prepend(x);
+    dlg.addEventListener('click', (e) => {
+      if (e.target !== dlg) return;
+      const r = dlg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+    });
+  }
   // keep the desktop side panel just under the sticky header
   const header = document.querySelector('.top');
   new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px')).observe(header);
