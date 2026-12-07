@@ -158,6 +158,19 @@ export const SOURCES = [
   { id: 'dimarzio', name: 'Gianluca Di Marzio', url: 'https://gianlucadimarzio.com/rss', lang: 'it', weight: 3, sport: 'football', reporter: true, every: 2 },
   { id: 'relevo', name: 'Relevo', url: 'https://www.relevo.com/rss/', lang: 'es', weight: 2, reporter: true, every: 3 },
   { id: 'bs-bbcsport', name: 'BBC Sport', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=bbcsport.xmirror.bot&limit=30&filter=posts_no_replies', lang: 'en', weight: 3, parser: 'bluesky', reporter: false },
+  // Live NBA, football & F1 insiders / outlets on Bluesky & Telegram (verified active 2026-12)
+  { id: 'bs-scotto', name: 'Michael Scotto', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=mikeascotto.bsky.social&limit=30&filter=posts_no_replies', lang: 'en', weight: 3, parser: 'bluesky', sport: 'basketball', every: 2 },
+  { id: 'bs-stein', name: 'Marc Stein', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=thesteinline.bsky.social&limit=30&filter=posts_no_replies', lang: 'en', weight: 3, parser: 'bluesky', sport: 'basketball', every: 3 },
+  { id: 'bs-keithsmith', name: 'Keith Smith', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=keithsmithnba.bsky.social&limit=30&filter=posts_no_replies', lang: 'en', weight: 2, parser: 'bluesky', sport: 'basketball', every: 3 },
+  { id: 'bs-fischer', name: 'Jake Fischer', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=jakelfischer.bsky.social&limit=30&filter=posts_no_replies', lang: 'en', weight: 2, parser: 'bluesky', sport: 'basketball', every: 3 },
+  { id: 'bs-hoopshype', name: 'HoopsHype', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=hoopshypeofficial.bsky.social&limit=30&filter=posts_no_replies', lang: 'en', weight: 2, parser: 'bluesky', sport: 'basketball', reporter: false, every: 3 },
+  { id: 'bs-espnfc', name: 'ESPN FC', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=espnfc-m.bsky.social&limit=30&filter=posts_no_replies', lang: 'en', weight: 2, parser: 'bluesky', sport: 'football', reporter: false, every: 2 },
+  { id: 'bs-delaney', name: 'Miguel Delaney', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=migueldelaney.bsky.social&limit=30&filter=posts_no_replies', lang: 'en', weight: 2, parser: 'bluesky', sport: 'football', every: 3 },
+  { id: 'bs-kinsella', name: 'Nizaar Kinsella', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=nizaarkinsella.bsky.social&limit=30&filter=posts_no_replies', lang: 'en', weight: 2, parser: 'bluesky', sport: 'football', every: 3 },
+  { id: 'bs-sidlowe', name: 'Sid Lowe', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=sidlowe.bsky.social&limit=30&filter=posts_no_replies', lang: 'en', weight: 2, parser: 'bluesky', sport: 'football', mixed: true, every: 3 },
+  { id: 'bs-bulinews', name: 'BuliNews', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=bulinews.com&limit=30&filter=posts_no_replies', lang: 'en', weight: 1, parser: 'bluesky', sport: 'football', reporter: false, every: 3 },
+  { id: 'tg-hbs', name: 'הפועל באר שבע', url: 'https://t.me/s/HapoelBeerSheva', lang: 'he', weight: 2, parser: 'telegram', sport: 'football', israel: true, reporter: false, official: true, every: 3 },
+  { id: 'bs-f1', name: 'Formula 1', url: 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=f1.xmirror.bot&limit=30&filter=posts_no_replies', lang: 'en', weight: 2, parser: 'bluesky', sport: 'other', reporter: false, official: true, every: 5 },
 
   // ---------- World basketball (English) ----------
   { id: 'bbc-basket', name: 'BBC Sport', url: 'https://feeds.bbci.co.uk/sport/basketball/rss.xml', lang: 'en', weight: 3, sport: 'basketball' },
