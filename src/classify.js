@@ -12,7 +12,7 @@ const FOOTBALL = [
   'guardiola', 'ancelotti', 'zidane', 'here we go',
   // Spanish / Italian / French / German / Cyrillic (Ukrainian, Russian, Serbian, Bulgarian)
   'fútbol', 'futbol', 'calcio', 'fichaje', 'mercato', 'fußball', 'fussball', 'golazo', 'bundesliga',
-  'футбол', 'шахтар', 'динамо', 'ліга чемпіонів', 'ліги чемпіонів', 'чемпіонаті', 'трансфер', 'оренд', 'вінгер', 'голкіпер', 'півзахисник', 'нападник',
+  'футбол', 'шахтар', 'динамо', 'ліга чемпіонів', 'ліги чемпіонів', 'чемпіонаті', 'трансфер', 'в оренду', 'оренди', 'вінгер', 'голкіпер', 'півзахисник', 'нападник',
   // Hebrew
   'כדורגל', 'הליגה הלאומית', 'פרמייר ליג', 'ליגת האלופות', 'הליגה האירופית', 'ליגת הקונפרנס',
   'לה ליגה', 'סרייה א', 'בונדסליגה', 'גביע המדינה', 'גביע הטוטו', 'מונדיאל', 'שוער', 'חלוץ',
@@ -75,15 +75,18 @@ const ISRAEL = [
 // Israeli club. Google also returns loosely related articles (2026-10-29: Bolsonaro, Bogdanović in Houston, youth
 // games, Italian politics), and they were all marked Israeli and lifted up the main page.
 const ISRAEL_FOREIGN = [
-  'israel', 'israil', 'izrael', 'israele', 'izraeli', 'izraelsk', 'tel aviv', 'tel-aviv', 'tel awiw', 'jerusalem', 'gerusalemme', 'jerusalen', 'jerozolima',
+  'israel', 'israil', 'izrael', 'israele', 'izraeli', 'izraelsk', 'tel aviv', 'tel-aviv', 'tel awiw',
   'makabi', 'makkabi', 'maccabi hajfa', 'hapoel', 'hapoel hajfa', 'beitar', ' betar ',
-  'ισραηλ', 'μακαμπι', 'χαποελ', 'μπειταρ', 'τελ αβιβ', 'ιερουσαλημ',
-  'израел', 'израиль', 'израил', 'ізраїл', 'макаби', 'маккаби', 'макабі', 'маккабі', 'хапоел', 'хапоель', 'гапоель', 'апоел тел', 'апоел йерусалим', 'бейтар', 'тель-авив', 'тел авив', 'тель-авів', 'тел-авів', 'єрусалим',
+  'ισραηλ', 'μακαμπι', 'χαποελ', 'μπειταρ', 'τελ αβιβ',
+  'израел', 'израиль', 'израил', 'ізраїл', 'макаби', 'маккаби', 'макабі', 'маккабі', 'хапоел', 'хапоель', 'гапоель', 'апоел тел', 'апоел йерусалим', 'бейтар', 'тель-авив', 'тел авив', 'тель-авів', 'тел-авів',
   'イスラエル', 'マッカビ', 'ハポエル',
 ];
 const plain = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
 const ISRAEL_FOREIGN_PLAIN = ISRAEL_FOREIGN.map((s) => plain(s.toLowerCase()));
-export const israelEvidence = (text) => hits(text, ISRAEL) > 0 || hits(plain(text), ISRAEL_FOREIGN_PLAIN) > 0;
+export function israelEvidence(text) {
+  const low = String(text || '').toLowerCase();
+  return hits(low, ISRAEL) > 0 || hits(plain(low), ISRAEL_FOREIGN_PLAIN) > 0;
+}
 
 // Israeli clubs/people that point to one sport (used only when a story names no sport)
 const IL_BASKETBALL = [

@@ -98,8 +98,16 @@ test('multilingual discovery: Ukrainian/Polish/Bulgarian Israeli-club recognitio
   assert.equal(israelEvidence('апоел никозия победи омония в кипър'), false);
   // Swedish "arbetar" ("works") never triggers "betar"
   assert.equal(israelEvidence('malmö ff arbetar på ny värvning inför säsongen'), false);
-  // Polish spelling
-  assert.equal(israelEvidence('maccabi tel awiw szuka nowego skrzydłowego'), true);
+  // Polish spelling & mixed-case safety
+  assert.equal(israelEvidence('Maccabi Tel Awiw szuka nowego skrzydłowego'), true);
+  assert.equal(israelEvidence('Hapoel Jerusalem vs Maccabi'), true);
+  // Bare "Jerusalem" without a club/Israel word on a direct foreign feed is NOT tagged as Israeli sport
+  const bbcVisit = classify(
+    { title: 'Guardiola in Jerusalem charity visit during break', summary: '', link: 'https://www.bbc.co.uk/sport/football/1' },
+    { id: 'bbc-football', lang: 'en', sport: 'football' },
+    emptyCtx
+  );
+  assert.equal(bbcVisit.israel, false, 'bare Jerusalem on BBC does not trigger israel=true');
 
   // Every configured source has a unique id and non-empty URL
   const ids = SOURCES.map((s) => s.id);
