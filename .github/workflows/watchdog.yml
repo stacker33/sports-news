@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
+    inputs:
+      expect:
+        description: 'generatedAt (ms) the collector just published, sent when the live site does not show it (src/verifylive.js)'
+        required: false
 
 permissions:
   actions: write
@@ -40,6 +44,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          EXPECT: ${{ github.event.inputs.expect }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_ADMIN_CHAT: ${{ vars.TELEGRAM_ADMIN_CHAT }}
 

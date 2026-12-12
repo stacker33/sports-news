@@ -239,6 +239,19 @@ jobs:
         uses: actions/deploy-pages@v5
         timeout-minutes: 6
 
+      # A publish can "succeed" without going live (GitHub Pages keys deployments by commit: 2026-10-11, and 2026-12-12 when the site
+      # stayed on 8-hour-old data with every run green). Check the live site shows this run's data; if not, wake the watchdog, whose
+      # token can make the unjamming commit (this job's token is read-only on purpose). Never fails the run (src/verifylive.js).
+      - name: Check the publish is really live
+        if: steps.deploy.outcome == 'success' || steps.deploy-retry.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node src/verifylive.js
+        env:
+          BASE: ${{ steps.pages.outputs.base_url }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+
       # GitHub pauses scheduled workflows after 60 days without repo activity; re-enabling resets that.
       - name: Keep schedule alive
         if: github.event_name == 'schedule'

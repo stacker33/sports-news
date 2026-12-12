@@ -14,6 +14,8 @@ const SITE = process.env.SITE_URL || 'https://stacker33.github.io/sports-news';
 const REPO = process.env.REPO || 'stacker33/sports-news';
 const GH = process.env.GH_TOKEN;
 const STALE_MIN = 30;
+const JAM_MIN = 12; // data this old while collect runs keep succeeding = publishing is jammed: act now, not at STALE_MIN
+const EXPECT = Number(process.env.EXPECT) || 0; // set when the collector itself saw its publish not go live (src/verifylive.js)
 const STUCK_MIN = 12;
 const BUMP_MIN = 30; // at most one unjamming commit per half hour
 const RECENT_MIN = 8; // a collect run started this recently: don't start another next to it
@@ -58,6 +60,9 @@ async function telegram(text) {
   if (!res.ok) console.error('telegram', res.status, await res.text());
 }
 
+// Collect runs succeeded well after the data on the site was made, yet the site is still old: "published" without going live
+export const jamSignature = (recent, generatedAt) => !!generatedAt && recent.some((r) => r.conclusion === 'success' && Date.parse(r.updated_at) > generatedAt + 5 * 60000);
+
 // When should we (re)alert? First alert at once; then 2h, 6h after it, then every 24h.
 export function alertDue(st, now) {
   if (!st.lastAlert) return true;
@@ -80,7 +85,25 @@ async function main() {
   }
   console.log(`live data age: ${age ?? 'unreachable'} min`);
 
-  if (age !== null && age < STALE_MIN) {
+  const collectorSaw = EXPECT > 0 && generatedAt != null && generatedAt < EXPECT; // the collector says the site does not show its last publish
+  if (age !== null && age < STALE_MIN && (collectorSaw || age >= JAM_MIN)) {
+    // Not stale enough for the usual repair, but possibly jammed: unjam early (once per BUMP_MIN) and say so once.
+    try {
+      const recent = (await gh('/actions/workflows/collect.yml/runs?per_page=10')).workflow_runs || [];
+      const jam = collectorSaw || jamSignature(recent, generatedAt);
+      if (jam && !(st.lastBump && now - st.lastBump < BUMP_MIN * 60000)) {
+        if (!DRY) {
+          await emptyCommit();
+          await gh('/actions/workflows/collect.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main' }) });
+        }
+        st.lastBump = now;
+        await telegram(`🔧 <b>רדאר ספורט: הפרסום היה תקוע</b>\nהנתונים באתר בני ${ago(age)} אף שריצות האיסוף הצליחו. יצרתי commit ריק והפעלתי ריצה חדשה (תיקון מוקדם, לפני שהאתר נחשב תקוע).`);
+      }
+      console.log(`early jam check: age ${age}, collector saw: ${collectorSaw}, jammed: ${jam}`);
+    } catch (e) {
+      console.error(e);
+    }
+  } else if (age !== null && age < STALE_MIN) {
     if (st.staleSince) await telegram(`✅ <b>רדאר ספורט חזר להתעדכן</b>\nהנתונים בני ${age} דק׳ (האתר היה תקוע ${ago(mins(now - st.staleSince))}).`);
     st = {};
   } else {
@@ -115,7 +138,7 @@ async function main() {
       // of publishing (that left the site on a failed deployment on 2026-10-11)
       const recent = (await gh('/actions/workflows/collect.yml/runs?per_page=10')).workflow_runs || [];
       // jammed publishing: a run succeeded (published "successfully") well after the data on the site was made
-      const jammed = generatedAt && recent.some((r) => r.conclusion === 'success' && Date.parse(r.updated_at) > generatedAt + 5 * 60000);
+      const jammed = jamSignature(recent, generatedAt);
       let bumped = false;
       if (jammed && !(st.lastBump && now - st.lastBump < BUMP_MIN * 60000)) {
         if (!DRY) await emptyCommit();
