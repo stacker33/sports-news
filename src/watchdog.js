@@ -94,7 +94,23 @@ async function main() {
         runs.push(...(r.workflow_runs || []));
       }
       const stuck = runs.filter((r) => now - Date.parse(r.run_started_at || r.created_at) > STUCK_MIN * 60000);
-      for (const r of stuck) if (!DRY) await gh(`/actions/runs/${r.id}/cancel`, { method: 'POST' });
+      // A run GitHub will not cancel (a queued zombie answers 409: 2026-12-12 run 47900452128, queued for 5 days) must not stop the
+      // repair: that alert said "could not fix" for hours while the unjamming commit below was never reached. Try force-cancel, then carry on.
+      const cancelled = [];
+      for (const r of stuck) {
+        if (DRY) continue;
+        try {
+          await gh(`/actions/runs/${r.id}/cancel`, { method: 'POST' });
+          cancelled.push(r.id);
+        } catch {
+          try {
+            await gh(`/actions/runs/${r.id}/force-cancel`, { method: 'POST' });
+            cancelled.push(r.id);
+          } catch (e) {
+            console.error(`cannot cancel run ${r.id}: ${e.message}`);
+          }
+        }
+      }
       // Don't start a run next to one that just started: the newer would cancel the older, possibly in the middle
       // of publishing (that left the site on a failed deployment on 2026-10-11)
       const recent = (await gh('/actions/workflows/collect.yml/runs?per_page=10')).workflow_runs || [];
@@ -108,10 +124,10 @@ async function main() {
       }
       const fresh = !bumped && recent.find((r) => !stuck.some((s) => s.id === r.id) && now - Date.parse(r.created_at) < RECENT_MIN * 60000 && r.conclusion !== 'cancelled');
       if (fresh) {
-        repair = `${stuck.length ? `ביטלתי ${stuck.length} ריצות תקועות; ` : ''}ריצת איסוף כבר התחילה לפני ${mins(now - Date.parse(fresh.created_at))} דק׳, לא הפעלתי עוד אחת.`;
+        repair = `${cancelled.length ? `ביטלתי ${cancelled.length} ריצות תקועות; ` : ''}ריצת איסוף כבר התחילה לפני ${mins(now - Date.parse(fresh.created_at))} דק׳, לא הפעלתי עוד אחת.`;
       } else {
         if (!DRY) await gh('/actions/workflows/collect.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main' }) });
-        repair = `${stuck.length ? `ביטלתי ${stuck.length} ריצות תקועות ו` : ''}${bumped ? 'הפרסום היה תקוע: יצרתי commit ריק ו' : ''}הפעלתי ריצת איסוף חדשה.`;
+        repair = `${cancelled.length ? `ביטלתי ${cancelled.length} ריצות תקועות ו` : ''}${bumped ? 'הפרסום היה תקוע: יצרתי commit ריק ו' : ''}הפעלתי ריצת איסוף חדשה.`;
       }
       console.log('repair:', repair, stuck.map((r) => `${r.id}:${r.status}`).join(' '));
     } catch (e) {
