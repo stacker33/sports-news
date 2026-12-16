@@ -1,6 +1,6 @@
 # Watchlist review
 
-Generated 2026-10-09 from the candidate corpus. Knowledge base: 2026-10-04.
+Generated 2026-12-16 from the candidate corpus. Knowledge base: 2026-12-06.
 
 Only **verified** entries are searched by name and may show an Israel link. **Pending** entries are recognised in stories but never claim an Israel link and are not searched. **Source-only** entries (world stars, clubs) are for recognition and ranking.
 
@@ -12,64 +12,66 @@ To confirm or reject an entry, add it to `config/watchlist-overrides.json` by it
 
 then run `node scripts/build-watchlist.mjs`.
 
-## Verified (81)
+## Verified (83)
 
 | Name | Hebrew | Sport | Club | Basis / reason |
 |---|---|---|---|---|
-| Manor Solomon | מנור סולומון | football | West Ham United | on the editors' ליגיונרים list |
+| Manor Solomon | מנור סולומון | football | West Ham United | on the editors' ליגיונרים list - club data may be stale |
 | Oscar Gloukh (Oscar Glukh) | אוסקר גלוך | football | Ajax | on the editors' ליגיונרים list |
-| Daniel Peretz | דניאל פרץ | football | Southampton | on the editors' ליגיונרים list - needs context |
+| Daniel Peretz | דניאל פרץ | football | Southampton | on the editors' ליגיונרים list - needs context - club data may be stale |
 | Anan Khalaili | ענאן ח'לאילי | football | Crystal Palace | on the editors' ליגיונרים list |
-| Liel Abada | ליאל עבדה | football | Charlotte FC | on the editors' ליגיונרים list |
-| Dor Turgeman (Dor Turgman) | דור טורג'מן | football | New England Revolution | on the editors' ליגיונרים list |
-| Tai Baribo | תאי בריבו | football | DC United | on the editors' ליגיונרים list |
+| Liel Abada | ליאל עבדה | football | Charlotte FC | on the editors' ליגיונרים list - club data may be stale |
+| Dor Turgeman (Dor Turgman) | דור תורג'מן | football | New England Revolution | on the editors' ליגיונרים list - club data may be stale |
+| Tai Baribo | תאי בריבו | football | DC United | on the editors' ליגיונרים list - club data may be stale |
 | Mohammad Abu Fani (Mohammed Abu Fani) | מוחמד אבו פאני | football | FK Crvena zvezda | on the editors' ליגיונרים list |
 | Omri Gandelman | עומרי גנדלמן | football | Lecce | on the editors' ליגיונרים list |
-| Raz Shlomo | רז שלמה | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Roy Revivo | רועי רביבו | football | Elche | on the editors' ליגיונרים list |
-| Eli Dasa | אלי דסה | football | NEC Nijmegen | on the editors' ליגיונרים list |
+| Raz Shlomo | רז שלמה | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Roy Revivo | רוי רביבו | football | Elche | on the editors' ליגיונרים list |
+| Eli Dasa | אלי דסה | football | Maccabi Haifa | 365Scores nationality: Israel; squad data 2026-12-06 |
 | Neta Lavi | נטע לביא | football | Machida Zelvia | on the editors' ליגיונרים list |
-| Dan Biton | דן ביטון | football | Hapoel Beer Sheva | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Dor Peretz | דור פרץ | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-07 - needs context |
-| Denny Gropper | דני גרופר | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Sean Goldberg | שון גולדברג | football | Maccabi Haifa | 365Scores nationality: Israel; squad data 2026-10-07 |
+| Dan Biton | דן ביטון | football | Hapoel Beer Sheva | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Dor Peretz | דור פרץ | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 - needs context |
+| Denny Gropper | דני גרופר | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Sean Goldberg | שון גולדברג | football | Maccabi Haifa | 365Scores nationality: Israel; squad data 2026-12-06 |
 | Stav Lemkin | סתיו למקין | football | Twente | on the editors' ליגיונרים list |
-| Idan Toklomati | עידן טוקלומטי | football | Charlotte FC | on the editors' ליגיונרים list |
-| Omer Atzili | עומר אצילי | football | Beitar Jerusalem | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Yarden Shua | ירדן שועה | football | Beitar Jerusalem | 365Scores nationality: Israel; squad data 2026-10-07 |
+| Idan Toklomati | עידן טוקלומטי | football | Charlotte FC | on the editors' ליגיונרים list - club data may be stale |
+| Omer Atzili | עומר אצילי | football | Beitar Jerusalem | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Yarden Shua | ירדן שועה | football | Beitar Jerusalem | 365Scores nationality: Israel; squad data 2026-12-06 |
 | Dia Saba | דיא סבע | football | Amed SK | on the editors' ליגיונרים list |
-| Yarden Cohen | ירדן כהן | football | Beitar Jerusalem | 365Scores nationality: Israel; squad data 2026-10-07 - needs context |
-| Eylon Almog | אילון אלמוג | football | Maccabi Netanya | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Osher Davida | אושר דוידה | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Doron Leidner | דורון ליידנר | football | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Sagiv Jehezkel (Sagiv Yehezkel) | שגיב יחזקאל | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Shon Weissman | שון וייסמן | football | Beitar Jerusalem | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Elad Madmon | אלעד מדמון | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Stav Turiel | סתיו טוריאל | football | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Amir Ganah | אמיר גנאח | football | Hapoel Beer Sheva | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Hamza Shibli | חמזה שיבלי | football | Maccabi Ahi Nazeret | 365Scores nationality: Israel; squad data 2026-10-02 |
-| Adi Yona | עדי יונה | football | Beitar Jerusalem | 365Scores nationality: Israel; squad data 2026-10-07 |
-| El Yam Kancepolsky | אל ים קנצפולסקי | football | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-07 |
-| Daniel Tenenbaum | דניאל טננבאום | football | Kiryat Shmona | 365Scores nationality: Israel; squad data 2026-10-07 |
+| Yarden Cohen | ירדן כהן | football | Beitar Jerusalem | 365Scores nationality: Israel; squad data 2026-12-06 - needs context |
+| Eylon Almog | אילון אלמוג | football | Maccabi Netanya | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Osher Davida | אושר דוידה | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Doron Leidner | דורון ליידנר | football | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Sagiv Jehezkel (Sagiv Yehezkel) | שגיב יחזקאל | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Shon Weissman | שון וייסמן | football | Beitar Jerusalem | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Elad Madmon | אלעד מדמון | football | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Daniel Dappa (Daniel Dapa, דניאל דאפה) | דניאל דאפה | football | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Stav Turiel | סתיו טוריאל | football | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Amir Ganah | אמיר גנאח | football | Hapoel Beer Sheva | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Hamza Shibli | חמזה שיבלי | football | Maccabi Ahi Nazeret | 365Scores nationality: Israel; squad data 2026-10-09 - club data may be stale |
+| Adi Yona | עדי יונה | football | Beitar Jerusalem | 365Scores nationality: Israel; squad data 2026-12-06 |
+| El Yam Kancepolsky | אל ים קנצפולסקי | football | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Daniel Tenenbaum | דניאל טננבאום | football | Kiryat Shmona | 365Scores nationality: Israel; squad data 2026-12-06 |
 | Deni Avdija (דני אבדיה, אבדיה) | דני אבדיה | basketball | Portland Trail Blazers | on the editors' ליגיונרים list |
 | Ben Saraf | בן שרף | basketball | Brooklyn Nets | on the editors' ליגיונרים list |
 | Danny Wolf | דני וולף | basketball | Brooklyn Nets | on the editors' ליגיונרים list - needs context |
-| Yam Madar | ים מדר | basketball | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-05 |
-| Tamir Blatt | תמיר בלאט | basketball | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-05 |
-| Roman Sorkin | רומן סורקין | basketball | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-05 |
+| Yam Madar | ים מדר | basketball | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Tamir Blatt | תמיר בלאט | basketball | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Roman Sorkin | רומן סורקין | basketball | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
 | Noam Yaacov (Noam Yaakov) | נועם יעקב | basketball | Utah Utes | on the editors' ליגיונרים list |
-| Yovel Zoosman (Yuval Zoosman) | יובל זוסמן | basketball | Hapoel Jerusalem | 365Scores nationality: Israel; squad data 2026-10-08 |
-| Bar Timor | בר טימור | basketball | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-05 |
-| Tomer Ginat | תומר גינת | basketball | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-05 |
-| Gabriel Chachashvili (Gaby Chachashvili) | גבריאל צ'אצ'אשווילי | basketball | Hapoel Jerusalem | 365Scores nationality: Israel; squad data 2026-10-08 |
-| Roi Huber | רועי הובר | basketball | Hapoel Jerusalem | 365Scores nationality: Israel; squad data 2026-10-08 |
-| Gil Beni | גיל בני | basketball | Maccabi Ironi Ramat Gan | 365Scores nationality: Israel; squad data 2026-10-08 |
-| Noam Dovrat | נועם דוברת | basketball | Ironi Ness Ziona | 365Scores nationality: Israel; squad data 2026-10-08 |
-| Noam Avivi | נועם אביבי | basketball | Hapoel Beer Sheva/Dimona | 365Scores nationality: Israel; squad data 2026-10-08 |
-| Netanel Artzi | נתנאל ארצי | basketball | Hapoel Holon | 365Scores nationality: Israel; squad data 2026-10-08 |
-| Oz Blayzer | עוז  בלייזר | basketball | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-05 |
-| John DiBartolomeo | ג'ון דיברתולומיאו | basketball | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-10-05 |
-| Daniel Rosenbaum | דניאל רוזנבאום | basketball | Hapoel Ironi Eilat | 365Scores nationality: Israel; squad data 2026-10-08 |
+| Yovel Zoosman (Yuval Zoosman) | יובל זוסמן | basketball | Hapoel Jerusalem | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Bar Timor | בר טימור | basketball | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Tomer Ginat | תומר גינת | basketball | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Rafi Menco | רפי מנקו | basketball | Hapoel HaEmek | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Gabriel Chachashvili (Gaby Chachashvili) | גבריאל צ'אצ'אשווילי | basketball | Hapoel Jerusalem | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Roi Huber | רועי הובר | basketball | Hapoel Jerusalem | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Gil Beni | גיל בני | basketball | Maccabi Ironi Ramat Gan | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Noam Dovrat | נועם דוברת | basketball | Ironi Ness Ziona | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Noam Avivi | נועם אביבי | basketball | Hapoel Beer Sheva/Dimona | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Netanel Artzi | נתנאל ארצי | basketball | Hapoel Holon | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Oz Blayzer | עוז  בלייזר | basketball | Hapoel Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| John DiBartolomeo | ג'ון דיברתולומיאו | basketball | Maccabi Tel Aviv | 365Scores nationality: Israel; squad data 2026-12-06 |
+| Daniel Rosenbaum | דניאל רוזנבאום | basketball | Hapoel Ironi Eilat | 365Scores nationality: Israel; squad data 2026-12-06 |
 | Maccabi Tel Aviv (Maccabi Tel-Aviv, Maccabi TA) | מכבי תל אביב | football | Maccabi Tel Aviv | 365Scores: club in Israel |
 | Hapoel Tel Aviv (Hapoel Tel-Aviv, Hapoel TA) | הפועל תל אביב | football | Hapoel Tel Aviv | 365Scores: club in Israel |
 | Maccabi Haifa | מכבי חיפה | football | Maccabi Haifa | 365Scores: club in Israel |
@@ -98,7 +100,7 @@ then run `node scripts/build-watchlist.mjs`.
 | Hapoel HaEmek (Hapoel Haemek) | הפועל העמק | basketball | Hapoel HaEmek | 365Scores: club in Israel |
 | Hapoel Beer Sheva Dimona (Hapoel Be'er Sheva Dimona) | הפועל באר שבע/דימונה | basketball | Hapoel Beer Sheva/Dimona | 365Scores: club in Israel |
 
-## Pending (98)
+## Pending (97)
 
 | Name | Hebrew | Sport | Club | Basis / reason |
 |---|---|---|---|---|
@@ -116,9 +118,9 @@ then run `node scripts/build-watchlist.mjs`.
 | Munas Dabbur (Moanes Dabour) |  | football |  | not found in the knowledge base |
 | Tomer Hemed |  | football |  | not found in the knowledge base |
 | Bibras Natcho (Bibras Natkho) |  | football |  | not found in the knowledge base |
-| Finn Azaz | פ. עזאז | football | Southampton | role and Israel link need an editor |
-| Daniel Edelman | דניאל אדלמן | football | St. Louis City SC | role and Israel link need an editor |
-| Josh Cohen | ג'וש כהן | football | Chicago Fire | role and Israel link need an editor - needs context |
+| Finn Azaz | פ. עזאז | football | Southampton | role and Israel link need an editor - club data may be stale |
+| Daniel Edelman | דניאל אדלמן | football | St. Louis City SC | role and Israel link need an editor - club data may be stale |
+| Josh Cohen | ג'וש כהן | football | Chicago Fire | role and Israel link need an editor - needs context - club data may be stale |
 | Sharon Beck |  | football |  | not found in the knowledge base |
 | Noa Selimhodzic |  | football |  | not found in the knowledge base |
 | Karin Sendel |  | football |  | not found in the knowledge base |
@@ -127,7 +129,7 @@ then run `node scripts/build-watchlist.mjs`.
 | Moran Lavi |  | football |  | not found in the knowledge base |
 | Dani Helena |  | football |  | not found in the knowledge base |
 | Rachel Shtainshnaider |  | football |  | not found in the knowledge base |
-| Ran Ben Shimon |  | football |  | not found in the knowledge base |
+| Ran Ben Shimon | רן בן-שמעון | football | Maccabi Haifa | role and Israel link need an editor |
 | Barak Bakhar |  | football |  | not found in the knowledge base |
 | Ofir Haim |  | football |  | not found in the knowledge base |
 | Alon Hazan |  | football |  | not found in the knowledge base |
@@ -143,7 +145,6 @@ then run `node scripts/build-watchlist.mjs`.
 | Pini Zahavi |  | football |  | not found in the knowledge base |
 | Dudu Dahan |  | football |  | not found in the knowledge base |
 | Yuval Kravitz |  | basketball |  | not found in the knowledge base |
-| Rafi Menco |  | basketball |  | not found in the knowledge base |
 | Jake Cohen |  | basketball |  | not found in the knowledge base - needs context |
 | Nimrod Levi |  | basketball |  | not found in the knowledge base - needs context |
 | Guy Palatin |  | basketball |  | not found in the knowledge base |
@@ -166,8 +167,8 @@ then run `node scripts/build-watchlist.mjs`.
 | Dimitris Itoudis | דימיטריוס איטודיס | basketball | Hapoel Tel Aviv | role and Israel link need an editor |
 | Sasa Obradovic (Saša Obradović) | ס. אובראדוביץ | basketball | Hapoel Jerusalem | role and Israel link need an editor |
 | Dimitris Priftis |  | basketball |  | not found in the knowledge base |
-| Guy Goodes |  | basketball |  | not found in the knowledge base |
-| Danny Franco | דני פרנקו | basketball | Slask Wroclaw | role and Israel link need an editor |
+| Guy Goodes | גיא גודס | basketball | Hapoel HaEmek | role and Israel link need an editor |
+| Danny Franco |  | basketball |  | not found in the knowledge base |
 | Ariel Beit Halachmi |  | basketball |  | not found in the knowledge base |
 | Oren Amiel |  | basketball |  | not found in the knowledge base |
 | Rami Hadar |  | basketball |  | not found in the knowledge base |
@@ -213,10 +214,10 @@ then run `node scripts/build-watchlist.mjs`.
 | Johnathan Motley | ג'ונתן מוטלי | basketball | Crvena Zvezda |  |
 | Antonio Blakeney | אנטוניו בלקני | basketball | Hapoel Tel Aviv |  |
 | Patrick Beverley |  | basketball |  |  |
-| Keenan Evans | קינאן אוונס | basketball | London Lions |  |
+| Keenan Evans | קינאן אוונס | basketball | Zalgiris Kaunas |  |
 | James Nnaji |  | basketball |  |  |
 | Daniel Theis | דניאל ת'יס | basketball | Maccabi Tel Aviv |  |
-| Lonnie Walker IV | לוני ווקר | basketball | Denver Nuggets |  |
+| Lonnie Walker IV | לוני ווקר | basketball | Besiktas |  |
 | Jordan Loyd | ג'ורדן לויד | basketball | Anadolu Efes |  |
 | Bonzie Colson | בונזי קולסון | basketball | Maccabi Tel Aviv |  |
 | Josh Nebo | ג'וש נבו | basketball | Barcelona |  |
@@ -238,7 +239,7 @@ then run `node scripts/build-watchlist.mjs`.
 | Marko Guduric (Marko Gudurić) | מרקו גודוריץ' | basketball | Olimpia Milano |  |
 | Chima Moneke | צ'ימה מונקה | basketball | Crvena Zvezda |  |
 | Kevin Punter | קווין פנטאר | basketball | Barcelona |  |
-| Kevin Porter Jr. | קווין פורטר ג'וניור | basketball | Milwaukee Bucks |  |
+| Kevin Porter Jr. | קווין פורטר ג'וניור | basketball | Orlando Magic |  |
 | Jared Butler | ג'ארד בוטלר | basketball | Crvena Zvezda |  |
 | Jared Harper | ג'ארד הארפר | basketball | Hapoel Jerusalem |  - needs context |
 | Austin Wiley | אוסטין ווילי | basketball | Bayern Munich |  |
@@ -246,7 +247,7 @@ then run `node scripts/build-watchlist.mjs`.
 | Kenneth Lofton Jr. | קנת' לופטון ג'וניור | basketball | Hapoel Jerusalem |  |
 | David Roddy | דייויד רודי | basketball | Hapoel Jerusalem |  |
 | Dusan Miletic (Dušan Miletić) | דושאן מילטיץ' | basketball | Hapoel Jerusalem |  |
-| Lionel Messi (מסי, ליונל מסי, ליאו מסי, Leo Messi) | ליונל מסי | football | Inter Miami |  |
+| Lionel Messi (מסי, ליונל מסי, ליאו מסי, Leo Messi) | ליונל מסי | football | Inter Miami |  - club data may be stale |
 | Cristiano Ronaldo (כריסטיאנו רונאלדו, רונאלדו, CR7) |  | football |  |  |
 | Kylian Mbappe (קיליאן אמבפה, אמבפה, Mbappe, Mbappé) | קיליאן אמבפה | football | Real Madrid |  |
 | Erling Haaland (ארלינג הולאנד, הולאנד, האלנד) | ארלינג האלנד | football | Manchester City |  |
@@ -260,7 +261,7 @@ then run `node scripts/build-watchlist.mjs`.
 | Raphinha | ראפיניה | football | FC Barcelona |  - needs context |
 | Pedri | פדרי | football | FC Barcelona |  - needs context |
 | Gavi | גאבי | football | FC Barcelona |  - needs context |
-| Robert Lewandowski | רוברט לבנדובסקי | football | Chicago Fire |  |
+| Robert Lewandowski | רוברט לבנדובסקי | football | Chicago Fire |  - club data may be stale |
 | Rodri |  | football |  |  - needs context |
 | Phil Foden | פיל פודן | football | Manchester City |  |
 | Cole Palmer | קול פאלמר | football | Chelsea |  |
@@ -283,7 +284,7 @@ then run `node scripts/build-watchlist.mjs`.
 | Estevao (Estêvão) | אסטבאו | football | Chelsea |  - needs context |
 | Arda Guler (Arda Güler) | ארדה גולר | football | Real Madrid |  |
 | Franco Mastantuono | פרנקו מסטנטואנו | football | Fiorentina |  |
-| Desire Doue (Désiré Doué) | דזירה דוואה | football | PSG |  |
+| Desire Doue (Désiré Doué) | דזירה דואה | football | PSG |  |
 | Joao Neves (João Neves) | ז'ואאו נבש | football | PSG |  |
 | Pau Cubarsi (Pau Cubarsí) | פאו קובארסי | football | FC Barcelona |  |
 | Kenan Yildiz (Kenan Yıldız) | קנאן יילדיז | football | Juventus |  |
@@ -300,7 +301,7 @@ then run `node scripts/build-watchlist.mjs`.
 | Karim Benzema |  | football |  |  |
 | Luis Suarez |  | football |  | 2 people with this name in the knowledge base - needs context |
 | Sergio Ramos |  | football |  |  |
-| Antoine Griezmann | אנטואן גריזמן | football | Orlando City SC |  |
+| Antoine Griezmann | אנטואן גריזמן | football | Orlando City SC |  - club data may be stale |
 | Kevin De Bruyne | קווין דה בריינה | football | Napoli |  |
 | Zlatan Ibrahimovic |  | football |  |  |
 | Gareth Bale |  | football |  |  |
@@ -324,7 +325,7 @@ then run `node scripts/build-watchlist.mjs`.
 | Jorge Jesus |  | football |  |  |
 | Unai Emery | אונאיי אמרי | football | Aston Villa |  |
 | Roberto De Zerbi | רוברטו דה זרבי | football | Tottenham |  |
-| Mauricio Pochettino |  | football |  |  |
+| Mauricio Pochettino | מאוריציו פוצ'טינו | football | Manchester United |  |
 | Aitana Bonmati |  | football |  |  |
 | Alexia Putellas |  | football |  |  |
 | Sam Kerr |  | football |  |  |
@@ -384,7 +385,7 @@ then run `node scripts/build-watchlist.mjs`.
 | Napheesa Collier |  | basketball |  |  |
 | Cameron Brink |  | basketball |  |  |
 | Novak Djokovic |  | other |  |  |
-| Carlos Alcaraz | אלקאראז | other | Everton |  |
+| Carlos Alcaraz | אלקראז | other | Everton |  |
 | Jannik Sinner |  | other |  |  |
 | Daniil Medvedev |  | other |  |  |
 | Alexander Zverev |  | other |  |  |
