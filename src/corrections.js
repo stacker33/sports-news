@@ -6,7 +6,7 @@
 // and each device is limited per day.
 
 const TOPIC = 'https://ntfy.sh/sports-radar-fix-b5e962ea3039dbb3';
-const KEEP_DAYS = 14;
+const KEEP_DAYS = 30;
 const MAX_PER_RUN = 300; // a flood of messages can't take over the feed
 const PER_DEVICE_DAY = 40;
 const SPORTS = new Set(['football', 'basketball', 'other']);
@@ -58,7 +58,7 @@ export async function loadCorrections(prev = {}, now = Date.now()) {
         const old = out.byLink[link];
         const same = old && old.sport === c.fix.sport && old.israel === c.fix.israel && !!old.hide === !!c.fix.hide;
         const devices = [...new Set([...(same ? old.devices || [] : []), c.device])].slice(0, 10);
-        out.byLink[link] = { ...c.fix, t: now, devices };
+        out.byLink[link] = { ...(old?.feats ? { feats: old.feats } : {}), ...c.fix, t: now, devices };
       }
     }
   } catch {

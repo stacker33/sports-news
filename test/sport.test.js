@@ -2,7 +2,7 @@
 // Run: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classify } from '../src/classify.js';
+import { classify, SITE_TITLE } from '../src/classify.js';
 import { features, decideSport } from '../src/triage.js';
 import { tokens } from '../src/cluster.js';
 
@@ -40,6 +40,11 @@ const CASES = [
   ['הפועל באר שבע/דימונה גברה על מכבי רמת גן', 'basketball'],
   ['מכבי תל אביב נערכת למשחק בבלומפילד', 'football'],
   ['הקרב על הפלייאוף העליון: מכבי תל אביב תארח את הפועל תל אביב', 'football'],
+  // Live-audit regressions (2026-12-16): quarter score, Hebrew prefix, official site, Ofer Janay
+  ['רבע 1, 09:55: פורטו - בני הרצליה 0:0', 'basketball'],
+  ['ההצעה ששלחה מכבי חיפה לבלם הקולומביאני', 'football'],
+  ['Hapoel targets Butler or Jones from Crvena Zvezda as owner Ofer Janay reveals plan', 'basketball'],
+  ['מועדון הכדורסל הפועל תל אביב | רבע גמר, משחק 1', 'basketball', { link: 'https://basket.co.il/news.asp?id=123' }],
 ];
 
 for (const [title, want, opt = {}] of CASES) {
@@ -71,4 +76,17 @@ test('car review in a cars section is still dropped', () => {
   const item = { title: 'דור חמישי ל-C-SUV הפופולרי. מתי בישראל?', summary: '', link: 'https://www.sport5.co.il/articles.aspx?FolderID=7186&docID=1' };
   const d = decideSport(classify(item, {}, ctx).ev, null, null, features(item));
   assert.equal(d.nonSport, true);
+});
+test('explicit sport word in headline beats conflicting 365Scores club entity (e.g. Cagliari)', () => {
+  const item = { title: 'Basketball: Hapoel Tel Aviv gewinnt das Turnier "City of Cagliari".', summary: '', link: 'https://example.com/news/3' };
+  const d = decideSport(classify(item, {}, ctx).ev, 'football', null, features(item));
+  assert.equal(d.sport, 'basketball');
+  assert.equal(d.why, 'explicit');
+});
+test('non-sport politics headline with Israel is dropped, and empty official index titles match SITE_TITLE', () => {
+  const item = { title: 'Israël envisage la reprise du transfert des recettes fiscales à l’Autorité palestinienne', summary: '', link: 'https://fr.timesofisrael.com/a' };
+  const c = classify(item, { israel: true, google: true, mixed: true }, ctx);
+  assert.equal(c.looksSport, false);
+  assert.equal(decideSport(c.ev, null, null, features(item)).nonSport, true);
+  assert.equal(SITE_TITLE.test('הפועלחולון האתר הרשמי | חדשות'), true);
 });

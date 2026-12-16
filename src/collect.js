@@ -330,18 +330,33 @@ export async function collect({ log = console.log, force = false } = {}) {
     it._amb = [...new Set(found.filter((e) => e.amb && e.k === 'team').map((e) => e.en))]; // clubs in both sports
     it._feats = features(it);
     it._fix = corrections.byLink[it.link] || null;
+    if (it._fix?.sport && it._feats.length) it._fix.feats = it._feats.slice(0, 25);
   }
   // Pass 2: a word model trained on the articles whose sport is certain (site section, sport feed, or names)
   // (+ articles whose keywords point only to other sports: otherwise "other" has too few examples and
   //  unknown sports — baseball, tennis, motor racing — get guessed as football)
-  const confirmedFix = (f) => (f?.sport && (f.devices?.length || 0) >= 2 ? f.sport : null);
+  // Editor corrections (🏷️) train from a single device (capped at PER_DEVICE_DAY in corrections.js) and persist
+  // their headline features for 30 days at 3x weight so the model remembers fixes even after articles age out.
+  const confirmedFix = (f) => (f?.sport && (f.devices?.length || 0) >= 1 ? f.sport : null);
   const onlyOther = (ev) => ev.kw.o >= 2 && !ev.kw.f && !ev.kw.b ? 'other' : null;
-  const samples = items
-    .filter((it) => confirmedFix(it._fix) || it._ev.url || it._ev.source || it._entSport || onlyOther(it._ev))
-    .flatMap((it) => {
-      const s = { feats: it._feats, sport: confirmedFix(it._fix) || it._ev.url || onlyOther(it._ev) || it._ev.source || it._entSport };
-      return [s]; // (corrections train only when two devices agree — see the filter above)
+  const liveLinks = new Set(items.map((it) => it.link));
+  const histSamples = Object.entries(corrections.byLink)
+    .filter(([link, f]) => !liveLinks.has(link) && confirmedFix(f) && Array.isArray(f.feats) && f.feats.length)
+    .slice(0, 60)
+    .flatMap(([, f]) => {
+      const s = { feats: f.feats, sport: f.sport };
+      return [s, s, s];
     });
+  const samples = [
+    ...histSamples,
+    ...items
+      .filter((it) => confirmedFix(it._fix) || it._ev.url || it._ev.source || it._ev.explicit || it._entSport || onlyOther(it._ev))
+      .flatMap((it) => {
+        const fx = confirmedFix(it._fix);
+        const s = { feats: it._feats, sport: fx || it._ev.url || onlyOther(it._ev) || it._ev.source || it._ev.explicit || it._entSport };
+        return fx ? [s, s, s] : [s];
+      }),
+  ];
   const model = trainModel(samples);
   const decisions = items.map((it) => (it._fix?.sport ? { sport: it._fix.sport, why: 'user' } : decideSport(it._ev, it._entSport, predict(model, it._feats), it._feats)));
   // What's in the news right now: a club that exists in both sports (Maccabi Tel Aviv, Hapoel Tel Aviv…) is

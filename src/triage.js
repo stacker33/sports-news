@@ -116,18 +116,20 @@ export function entitySport(ents) {
 
 // ev = classify(...).ev; ent = entitySport(); pred = predict()
 // Reasons strong enough to settle a whole story's sport (the others are educated guesses)
-export const SURE = new Set(['user', 'section', 'url', 'kw-other', 'feed', 'names', 'kw', 'score']);
+export const SURE = new Set(['user', 'section', 'url', 'kw-other', 'feed', 'explicit', 'names', 'kw', 'score']);
 
 export function decideSport(ev, ent, pred, feats = []) {
   // a cars / lifestyle section: drop — unless the article itself names a known athlete / team or sports words
   // (an athlete interview in a magazine section is still a sports story)
-  const sportsEvidence = !!ent || !!ev.athleteSport || ev.kw.f + ev.kw.b > 0 || ev.ib + ev.ifb > 0;
+  const sportsEvidence = !!ent || !!ev.athleteSport || !!ev.explicit || ev.kw.f + ev.kw.b > 0 || ev.ib + ev.ifb > 0;
+  if (ev.politics && !sportsEvidence) return { sport: 'other', nonSport: true, why: 'politics' };
   if (ev.section === 'drop' && !sportsEvidence) return { sport: 'other', nonSport: true, why: 'section' };
   if (ev.url) return { sport: ev.url, why: 'url' };
   const { f, b, o } = ev.kw;
   // a clear other-sport word wins a tie, and beats a sport-specific feed (rugby / NFL posts in a club's news search)
   if (o > 0 && o >= Math.max(f, b)) return { sport: 'other', why: 'kw-other' };
   if (ev.source) return { sport: ev.source, why: 'feed' };
+  if (ev.explicit) return { sport: ev.explicit, why: 'explicit' };
   if (ent) return { sport: ent, why: 'names' };
   const kwSport = f || b ? (b > f ? 'basketball' : f > b ? 'football' : null) : null;
   if (kwSport && Math.abs(f - b) >= 2) return { sport: kwSport, why: 'kw' };

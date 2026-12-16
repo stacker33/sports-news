@@ -122,12 +122,20 @@ export const OFFICIAL_SITES = [
 // en.atleticodemadrid.com / en.legaseriea.it (a language version) do
 const LANG_SUB = /^(www|en|es|it|de|fr|pt|he|ar|tr|el|nl|lt|sr)\./;
 const byHost = new Map(OFFICIAL_SITES.map(([name, host]) => [host, name]));
+const bySport = new Map(OFFICIAL_SITES.filter(([, , , s]) => s).map(([, host, , s]) => [host, s]));
 export function officialName(url) {
   let h;
   try { h = new URL(url).hostname.toLowerCase(); } catch { return null; }
   if (byHost.has(h)) return byHost.get(h);
   const base = h.replace(LANG_SUB, '');
   return base !== h && byHost.has(base) ? byHost.get(base) : null;
+}
+export function officialSport(url) {
+  let h;
+  try { h = new URL(url).hostname.toLowerCase(); } catch { return null; }
+  if (bySport.has(h)) return bySport.get(h);
+  const base = h.replace(LANG_SUB, '');
+  return base !== h && bySport.has(base) ? bySport.get(base) : null;
 }
 
 const GROUP = 6; // sites per search: a busy day of 6 clubs stays under Google's 100 results

@@ -1,4 +1,5 @@
 // Keyword-based tagging: sport, Israeli relevance, Israelis abroad, "breaking" signals.
+import { officialSport } from '../config/official.js';
 
 const FOOTBALL = [
   // English
@@ -14,8 +15,9 @@ const FOOTBALL = [
   'fútbol', 'futbol', 'calcio', 'fichaje', 'mercato', 'fußball', 'fussball', 'golazo', 'bundesliga',
   'футбол', 'шахтар', 'динамо', 'ліга чемпіонів', 'ліги чемпіонів', 'чемпіонаті', 'трансфер', 'в оренду', 'оренди', 'вінгер', 'голкіпер', 'півзахисник', 'нападник',
   // Hebrew
-  'כדורגל', 'כדורגלן', 'הליגה הלאומית', 'ליגת העל בכדורגל', 'פרמייר ליג', 'ליגת האלופות', 'הליגה האירופית', 'ליגת הקונפרנס',
-  'לה ליגה', 'סרייה א', 'בונדסליגה', 'גביע המדינה', 'גביע הטוטו', 'מונדיאל', 'שוער', 'חלוץ', 'קשר ', 'בלם ', 'מגן ימני', 'מגן שמאלי',
+  'כדורגל', 'כדורגלן', 'כדורגלנים', 'הליגה הלאומית', 'ליגת העל בכדורגל', 'פרמייר ליג', 'ליגת האלופות', 'הליגה האירופית', 'ליגת הקונפרנס',
+  'לה ליגה', 'סרייה א', 'בונדסליגה', 'גביע המדינה', 'גביע הטוטו', 'מונדיאל', 'שוער', 'לשוער', 'השוער', 'חלוץ', 'לחלוץ', 'החלוץ',
+  'קשר ', 'לקשר', 'הקשר', 'בלם ', 'לבלם', 'הבלם', 'מגן ימני', 'מגן שמאלי',
   'פנדל', 'פנדלים', 'נבדל', 'כרטיס אדום', 'כרטיס צהוב', 'שער ', 'שערים', 'נבחרת הכדורגל', 'פגרת נבחרות',
   'מוקדמות המונדיאל', 'מוקדמות היורו', 'מוקדמות ליגת האלופות', 'מוקדמות הקונפרנס', 'מוקדמות האירופית', 'ליגת האומות',
   'פלייאוף עליון', 'פלייאוף תחתון', 'בתוספת הזמן',
@@ -31,10 +33,10 @@ const BASKETBALL = [
   'wembanyama', 'point guard', 'rebounds', 'triple-double', 'three-pointer',
   'баскетбол', 'євроліг', 'евролиг',
   // Hebrew
-  'כדורסל', 'כדורסלן', 'יורוליג', 'יורוקאפ', 'יורובאסקט', 'פיב"א', 'פיבא', 'ווינר', 'אן.בי.איי', 'ליגת ווינר', 'ליגת העל בכדורסל',
+  'כדורסל', 'בכדורסל', 'כדורסלן', 'כדורסלנים', 'יורוליג', 'יורוקאפ', 'יורובאסקט', 'פיב"א', 'פיבא', 'ווינר', 'אן.בי.איי', 'ליגת ווינר', 'ליגת העל בכדורסל',
   'נבחרת הכדורסל', 'שלשה', 'שלשות', 'ריבאונד', 'ריבאונדים', 'אסיסטים', 'דאבל דאבל', 'טריפל דאבל', 'פיינל פור',
   'סדרת פלייאוף', 'פלייאוף היורוליג', 'פלייאוף ה-nba', 'פלייאוף ווינר',
-  'דאנק', 'הטבעה', 'זריקות עונשין', 'עבירה חמישית', 'באזר ביטר', 'רבע ראשון', 'רבע שני', 'רבע שלישי', 'רבע רביעי',
+  'דאנק', 'הטבעה', 'זריקות עונשין', 'עבירה חמישית', 'באזר ביטר', 'רבע 1', 'רבע 2', 'רבע 3', 'רבע 4', 'רבע ראשון', 'רבע שני', 'רבע שלישי', 'רבע רביעי',
   'לייקרס', 'סלטיקס', 'ווריורס', 'ניקס', 'בלייזרס', 'פורטלנד', 'ז\'לגיריס', 'לברון', 'דונצ\'יץ\'', 'יוקיץ\'', 'יאניס',
   " נק' ", ' נק` ', " ריב' ", ' ריב` ', " אס' ", ' אס` ', 'פרקט', 'רכז ', 'גארד', 'פורוורד', 'סמול פורוורד', 'פאוור פורוורד', 'סנטר ',
 ];
@@ -163,8 +165,8 @@ const IL_BASKETBALL = [
   'אליצור נתניה', 'עירוני קריית אתא', 'קריית אתא', 'עירוני אילת', 'הפועל אילת', 'באר שבע/דימונה',
   'מנורה מבטחים', 'היכל מנורה', 'יד אליהו', 'פיס ארנה', 'היכל שלמה', 'דרייב אין', 'היכל הטוטו חולון', 'בית מכבי',
   'אוברדוביץ', 'איטודיס', 'קטש', 'לורנזו בראון', 'לופטון', 'בלאט', 'טוני פארקר',
-  'עופר ינאי', 'שמעון מזרחי', 'מתן אדלסון', 'יונתן אלון', 'דני פרנקו', 'גיא גודס', 'שרון דרוקר', 'אורן אהרוני', 'רמי הדר', 'אריאל בית הלחמי',
-  'wbl', 'winner league', 'euroleague', 'menora mivtachim', 'pais arena', 'hapoel holon', 'bnei herzliya', 'ironi ness ziona', 'maccabi ramat gan', 'itoudis', 'kattash', 'ofer yannay',
+  'עופר ינאי', 'עופר ג\'נאי', 'שמעון מזרחי', 'מתן אדלסון', 'יונתן אלון', 'דני פרנקו', 'גיא גודס', 'שרון דרוקר', 'אורן אהרוני', 'רמי הדר', 'אריאל בית הלחמי', 'מיציץ', 'אלייז\'ה בראיינט',
+  'wbl', 'winner league', 'euroleague', 'menora mivtachim', 'pais arena', 'hapoel holon', 'bnei herzliya', 'ironi ness ziona', 'maccabi ramat gan', 'itoudis', 'kattash', 'ofer yannay', 'ofer janay', 'ofer janaj', 'micic', 'micić', 'elijah bryant',
 ];
 const IL_FOOTBALL = [
   'ליגת העל', 'ליגת העל בכדורגל', 'הליגה הלאומית', 'גביע הטוטו', 'פלייאוף עליון', 'פלייאוף תחתון',
@@ -216,8 +218,8 @@ const SEG_OTHER = /^(rugby[a-z-]*|cricket|golf|tennis|tenis|formula1|formula-1|f
 // sections of sports sites that aren't sport: AS's meristation / tikitakas / actualidad, MD's elotromundo, Record's fora-de-campo…
 const SEG_DROP = /^(cars?|auto|motors|lifestyle|food|travel|tech|tecnologia|real-estate|economy|economia|business|politics|politica|actualidad|sociedad|meristation|tikitakas|tiramillas|elotromundo|fora-de-campo|cine|cinema|television|tv-series|series|famosos|gente|celebrities|showbiz|entertainment|gaming|videojuegos|salud|horoscopo|loterias|loteria)$/;
 
-// a site's own name/homepage instead of a headline (Google sometimes returns "- sport5.co.il")
-export const SITE_TITLE = /^[-–\s]*[a-z0-9.-]+\.(com|net|org|co\.il|co\.uk)\s*$|אתר ערוץ הספורט/i;
+// a site's own name/homepage instead of a headline (Google sometimes returns "- sport5.co.il" or "האתר הרשמי | חדשות")
+export const SITE_TITLE = /^[-–\s]*[a-z0-9.-]+\.(com|net|org|co\.il|co\.uk)\s*$|אתר ערוץ הספורט|האתר הרשמי\s*\|\s*חדשות\s*$/i;
 // Non-news betting, stats-widget, prediction and stream-mirror publishers that pollute Google News searches
 // (DAZN and BeSoccer publish real news too, so their stream/widget pages are filtered by title instead)
 export const JUNK_PUBLISHER = /^(betmines|apwin|footballpredictions(\.net)?|懂球帝|dongqiudi|sofascore|flashscore|livescore|365scores|whoscored|fbref|oddspedia|forebet|windrawwin|predictz|footystats|aiscore|azscore|fctables|sportytrader|mightytips|tips\.gg)$/i;
@@ -245,6 +247,8 @@ function sectionFromUrl(link) {
     return null;
   }
   if (/sport5\.co\.il$/.test(u.hostname)) return FOLDER.get(u.searchParams.get('FolderID')) || null;
+  const off = officialSport(link);
+  if (off) return off;
   // only section-like path segments (not long article slugs)
   const segs = u.pathname.toLowerCase().split('/').filter((s) => s && s.split('-').length <= 3);
   for (const s of segs) {
@@ -265,6 +269,12 @@ const sportFromUrl = (link) => {
 // places that share a club's name
 const NOT_CLUBS = /beitar illit|ביתר עילית|בית"ר עילית|maccabi games|מכביה/g;
 
+// Explicit sport named right in the headline (beats ambiguous club names from 365Scores like Cagliari / Crvena Zvezda / Porto)
+const EXPLICIT_BASKET = /\b(basketball|baloncesto|euroleague|eurocup|nba|wnba|eurobasket)\b|כדורסל|יורוליג|יורוקאפ|יורובאסקט|ליגת ווינר|גביע ווינר|רבע\s*[1-4]/i;
+const EXPLICIT_FOOT = /\b(soccer|fútbol|futbol|calcio|fußball|fussball|premier league|la liga|serie a|bundesliga|europa league|conference league)\b|כדורגל|ליגת העל בכדורגל|הליגה הלאומית|גביע הטוטו|פרמייר ליג/i;
+// Clear non-sport politics / diplomacy / fiscal headlines that leak via Israel-keyword searches
+const POLITICS_NONSPORT = /\b(palestinian authority|autorit[ée] palestinienne|recettes fiscales|tax revenues?|netanyahu|knesset|ceasefire|hostages?|hamas|hezbollah|west bank|cisjordanie|idf|tsahal|prime minister|foreign minister|parliament|embassy|airstrike|missile|terror attack)\b|נתניהו|הכנסת|הפסקת אש|חטופים|חמאס|חיזבאללה|הרשות הפלסטינית|צה"ל|פיגוע/i;
+
 export function classify(item, source, ctx) {
   const rawText = `${item.title || ''} ${item.summary || ''}`;
   const text = (' ' + lower(rawText) + ' ').replace(NOT_CLUBS, ' ');
@@ -283,9 +293,13 @@ export function classify(item, source, ctx) {
   const f = hits(text, FB) + hits(titleText, FB); // title counts twice
   const b = hits(text, BASKETBALL) + hits(titleText, BASKETBALL);
   const o = hits(text, OTHER) + hits(titleText, OTHER) + (source.usa && titleText.includes('football') ? 2 : 0);
+  const expB = EXPLICIT_BASKET.test(titleText);
+  const expF = EXPLICIT_FOOT.test(titleText) || (!source.usa && /\bfootball\b/i.test(titleText) && !/\b(american football|nfl|college football|ncaaf)\b/i.test(text));
+  const explicit = expB && !expF ? 'basketball' : expF && !expB ? 'football' : null;
   if (!sport) {
     if (o > 0 && o >= Math.max(f, b)) sport = 'other';
     else if (source.sport) sport = source.sport;
+    else if (explicit) sport = explicit;
     else if (athleteSport && f === 0 && b === 0) sport = athleteSport;
     else if (f === 0 && b === 0) sport = 'other';
     else sport = b > f ? 'basketball' : 'football';
@@ -300,14 +314,15 @@ export function classify(item, source, ctx) {
   // "ליגת העל בכדורסל" and "באר שבע/דימונה" are basketball, not football
   const fbText = text.replace(/ליגת העל (?:לנשים )?בכדורסל|באר שבע\/דימונה/g, ' ');
   const ifb = hits(fbText, IL_FOOTBALL);
+  const politics = POLITICS_NONSPORT.test(rawText) && f + b + o === 0 && !section && !source.sport && !athletes.length && ib + ifb === 0;
 
   // Mixed feeds (general news sites): drop items that don't look like sport at all
   // (decided before the fallback below, so e.g. a food article mentioning Israel isn't treated as football)
   const looksSport =
-    (section !== 'drop' || f + b + ib + ifb > 0 || athletes.length > 0) && (sport !== 'other' || israelOther || ib + ifb > 0 || /\/(sport|sports|deportes|futbol|calcio|basket)/i.test(item.link || ''));
+    !politics && (section !== 'drop' || f + b + ib + ifb > 0 || athletes.length > 0) && (sport !== 'other' || israelOther || ib + ifb > 0 || /\/(sport|sports|deportes|futbol|calcio|basket)/i.test(item.link || ''));
 
   // Israeli story without a sport word: decide by club/league names, default football
-  if (israel && sport === 'other' && !israelOther && !sportFromUrl(item.link)) {
+  if (!politics && israel && sport === 'other' && !israelOther && !sportFromUrl(item.link)) {
     sport = ib > ifb ? 'basketball' : 'football';
   }
 
@@ -318,6 +333,8 @@ export function classify(item, source, ctx) {
     url: section && section !== 'drop' ? section : null,
     section,
     source: source.sport || null,
+    explicit,
+    politics,
     kw: { f, b, o },
     athleteSport,
     israel,
