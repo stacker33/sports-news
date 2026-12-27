@@ -524,8 +524,8 @@ const seenObserver = 'IntersectionObserver' in window
 
 // ---------- category corrections ----------
 // Each fix: { id, links, sport?, israel?, hide?, t }. Applied to the matching story on this device at once, and sent
-// to a public ntfy.sh topic that the collector reads every run (it then trains the sport model on it).
-const FIX_TOPIC = 'https://ntfy.sh/sports-radar-fix-b5e962ea3039dbb3';
+// to a public topic on our inbox (worker/inbox-worker.js) that the collector reads every run (it then trains the sport model on it).
+const FIX_TOPIC = 'https://radar-inbox.studio-deploy.workers.dev/sports-radar-fix-b5e962ea3039dbb3';
 const FIX_DAYS = 3;
 let fixes = store.get('fixes', []).filter((f) => Date.now() - f.t < FIX_DAYS * 864e5);
 
@@ -2689,9 +2689,9 @@ $('list').addEventListener('click', (e) => {
   renderList();
 });
 // ---------- 📣 reports + 👍/👎 votes (the pilot's feedback) ----------
-// Both go to a public ntfy.sh topic; the collector forwards reports to the admin's private Telegram and adds the
+// Both go to a public topic on our inbox (worker/inbox-worker.js); the collector forwards reports to the admin's private Telegram and adds the
 // votes up in data/votes.json (shown here as counts, and the labelled set for measuring the radar).
-const FEEDBACK_TOPIC = 'https://ntfy.sh/sports-radar-feedback-3c0ee38ff1eb27f8';
+const FEEDBACK_TOPIC = 'https://radar-inbox.studio-deploy.workers.dev/sports-radar-feedback-3c0ee38ff1eb27f8';
 let myVotes = store.get('votes', {});
 let voteCounts = {};
 const voteN = (s, k) => { const n = voteCounts[s.id]?.[k] || 0; return n ? `<small>${n}</small>` : ''; };
@@ -2819,7 +2819,7 @@ $('reportForm').addEventListener('click', async (e) => {
     $('asMsg').hidden = false;
     return;
   }
-  // the channel (ntfy.sh) can refuse or be unreachable: say so and keep the dialog open, or the request is silently lost
+  // the channel (our inbox worker) can refuse or be unreachable: say so and keep the dialog open, or the request is silently lost
   const res = await sendFeedback({ type: 'source', url: url.slice(0, 300), name: $('asName').value.trim().slice(0, 60), note: $('asNote').value.trim().slice(0, 200), by });
   if (!res?.ok) {
     $('asMsg').textContent = t().addSrc.fail;
@@ -2887,9 +2887,9 @@ $('sysBody').addEventListener('click', (e) => {
 });
 
 // ---------- 🙋 "I'm on it": which editor is writing which story ----------
-// Each claim / unclaim is a message on a public ntfy.sh topic; every browser reads the last 8 hours of it every
+// Each claim / unclaim is a message on a public topic on our inbox (worker/inbox-worker.js); every browser reads the last 8 hours of it every
 // minute, so all editors see who took what. A claim lasts 8 hours (or until undone). Only a first name is shared.
-const CLAIM_TOPIC = 'https://ntfy.sh/sports-radar-claims-fc75c54a0494b149';
+const CLAIM_TOPIC = 'https://radar-inbox.studio-deploy.workers.dev/sports-radar-claims-fc75c54a0494b149';
 const CLAIM_HOURS = 8;
 const deviceId = store.get('deviceId', '') || (() => { const id = Math.random().toString(36).slice(2, 10); store.set('deviceId', id); return id; })();
 let claims = new Map(); // story id → { name, device, links, t }
@@ -3028,7 +3028,7 @@ async function sendMail(title, text) {
     name = (prompt(t().mailName) || '').trim().slice(0, 30);
     if (name) store.set('editorName', name);
   }
-  // ntfy turns messages over 4 KB into attachments: trim a very long text to fit
+  // the inbox takes messages up to 4 KB: trim a very long text to fit
   let body = text;
   const size = (b) => new Blob([JSON.stringify({ v: 1, device: deviceId, type: 'mail', title, text: b, name })]).size;
   while (body.length > 300 && size(body) > 3800) body = `${body.slice(0, Math.floor(body.length * 0.85))}…`;

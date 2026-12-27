@@ -85,5 +85,5 @@ test('self-check: editors\' requests that cannot be read for three runs are repo
   let prev = {};
   let r;
   for (let i = 0; i < 3; i++) prev = (r = selfCheck({ now: noon, channelError: 'HTTP 429' }, prev)).selfAlerts;
-  assert.match(r.message, /ntfy\.sh.*HTTP 429/);
+  assert.match(r.message, /Cloudflare.*HTTP 429/);
 });

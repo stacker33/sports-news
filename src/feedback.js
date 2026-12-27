@@ -1,11 +1,11 @@
-// Editors' feedback during the pilot, through a public ntfy.sh topic (the same no-account mechanism as corrections):
+// Editors' feedback during the pilot, through a public topic on our inbox (worker/inbox-worker.js) (the same no-account mechanism as corrections):
 //   - 📣 reports ("this story was missed / is in the wrong place / wrong label") → forwarded to the admin's private
 //     Telegram chat (the text is not kept in the public state)
 //   - 👍 / 👎 votes per story ("worth covering" / "not relevant to us") → aggregated in data/votes.json: the labelled
 //     set for measuring the radar (which top stories editors find useful) and, later, for ranking
 // Limits per device per day keep a flood from taking over.
 
-const TOPIC = 'https://ntfy.sh/sports-radar-feedback-3c0ee38ff1eb27f8';
+const TOPIC = 'https://radar-inbox.studio-deploy.workers.dev/sports-radar-feedback-3c0ee38ff1eb27f8';
 const KEEP_DAYS = 30;
 const VOTES_PER_DEVICE_DAY = 200;
 const REPORTS_PER_DEVICE_DAY = 20;
@@ -91,7 +91,7 @@ export async function loadFeedback(prev = {}, now = Date.now()) {
       }
     }
   } catch (e) {
-    error = String(e.message).slice(0, 120); // ntfy unreachable or refusing: try again next run
+    error = String(e.message).slice(0, 120); // inbox unreachable or refusing: try again next run
   }
   return { feedback: st, reports, searches, mails, sourceReqs, athleteReqs, adminMsgs, decisions, error };
 }

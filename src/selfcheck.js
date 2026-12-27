@@ -18,7 +18,7 @@ export function selfCheck(facts, prevAll = {}) {
   const il = ilParts(now);
   const issues = [];
   const streak = { 'tg-error': tg.error ? (prevStreak['tg-error'] || 0) + 1 : 0, ai: ai.error ? (prevStreak.ai || 0) + 1 : 0, channel: channelError ? (prevStreak.channel || 0) + 1 : 0 };
-  if (channelError && streak.channel >= STREAK) issues.push(['channel', `📭 בקשות מהאתר לא מגיעות לרדאר (הוספת מקור / שחקן, דיווחים, הצבעות): ערוץ ההעברה ntfy.sh לא נקרא (${channelError}).`]);
+  if (channelError && streak.channel >= STREAK) issues.push(['channel', `📭 בקשות מהאתר לא מגיעות לרדאר (הוספת מקור / שחקן, דיווחים, הצבעות): תיבת ההודעות של האתר (Cloudflare) לא נקראת (${channelError}).`]);
   if (tg.error && streak['tg-error'] >= STREAK) issues.push(['tg-error', `📵 ערוץ הטלגרם לא מפרסם: ${tg.error}`]);
   if (!tg.error && il.hour >= DAY_FROM && il.hour < DAY_TO && tg.lastPost && now - tg.lastPost > QUIET_HOURS * 3600e3)
     issues.push(['tg-quiet', `🔕 הערוץ לא פרסם כבר ${Math.floor((now - tg.lastPost) / 3600e3)} שעות, בשעות היום. אם אין סיבה ברורה (יום שקט מאוד), כדאי לבדוק.`]);

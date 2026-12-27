@@ -10,7 +10,7 @@ const classify = (u) => {
   if (/news\.google\.com\/(rss\/articles|_\/DotsSplashUi)/.test(u)) return 'google-news-decode';
   if (/news\.google\.com/.test(u)) return 'google-news-feed';
   if (/api\.telegram\.org/.test(u)) return 'telegram';
-  if (/ntfy\.sh/.test(u)) return 'ntfy';
+  if (/radar-inbox\..*workers\.dev/.test(u)) return 'inbox';
   if (/365scores/.test(u)) return '365scores';
   if (/wikipedia|wikimedia/.test(u)) return 'wikipedia';
   if (/reddit|trends\.google|googleapis\.com\/trends/.test(u)) return 'signals';

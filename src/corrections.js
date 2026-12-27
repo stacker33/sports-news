@@ -1,11 +1,11 @@
 // Category corrections from the app's 🏷️ button.
-// The app posts each correction to a public ntfy.sh topic (no account, works from GitHub Pages); every run we read
+// The app posts each correction to a public topic on our inbox (worker/inbox-worker.js) (no account, works from GitHub Pages); every run we read
 // the new messages and keep them per article link. They override the sport / Israeli flag / visibility of those
 // articles. The topic is public (anyone who reads the page source could post), so a correction only fixes the
 // display; it becomes a training example for the sport model only when two different devices sent the same fix,
 // and each device is limited per day.
 
-const TOPIC = 'https://ntfy.sh/sports-radar-fix-b5e962ea3039dbb3';
+const TOPIC = 'https://radar-inbox.studio-deploy.workers.dev/sports-radar-fix-b5e962ea3039dbb3';
 const KEEP_DAYS = 30;
 const MAX_PER_RUN = 300; // a flood of messages can't take over the feed
 const PER_DEVICE_DAY = 40;
@@ -62,7 +62,7 @@ export async function loadCorrections(prev = {}, now = Date.now()) {
       }
     }
   } catch {
-    // ntfy unreachable: keep what we have, try again next run
+    // inbox unreachable: keep what we have, try again next run
   }
   return { corrections: out, added };
 }

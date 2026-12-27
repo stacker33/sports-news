@@ -27,7 +27,7 @@
   <script>
     // The admin's ✅ / ❌ / 🗑️ link from Telegram (src/usersources.js). The link is signed by the radar; this page only
     // passes the decision on to the feedback channel, and the next run (about 5 minutes) checks the signature.
-    const TOPIC = 'https://ntfy.sh/sports-radar-feedback-3c0ee38ff1eb27f8';
+    const TOPIC = 'https://radar-inbox.studio-deploy.workers.dev/sports-radar-feedback-3c0ee38ff1eb27f8';
     const q = new URLSearchParams(location.hash.slice(1));
     const a = q.get('a'), id = q.get('id') || '', s = q.get('s') || '', host = q.get('h') || '';
     // k=p: a player / coach for the Israelis-abroad list (src/userathletes.js); otherwise a site

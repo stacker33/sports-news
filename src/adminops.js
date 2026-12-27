@@ -1,7 +1,7 @@
 // 🛡️ Admin mode for the Israelis-abroad list: the admin's own changes apply without a Telegram tap, and the admin can approve or reject
 // editors' suggestions from the page. Editors can still only SUGGEST; nothing of theirs applies without the admin.
 //
-// Why a signature: the feedback channel is a public ntfy.sh topic (its name is in the page), so a password sent through it could be read and
+// Why a signature: the feedback channel is a public topic on our inbox (worker/inbox-worker.js) (its name is in the page), so a password sent through it could be read and
 // replayed. Instead the admin's browser holds a private ECDSA P-256 key that it can never export (WebCrypto, stored in IndexedDB) and signs each
 // message with it. The collector holds only the PUBLIC key (the repository variable ADMIN_PUBKEY: base64 of the SPKI DER, as the page shows it).
 // Nobody can sign a change without that private key, and a recorded message cannot be replayed: it carries a one-time id (nonce) that the

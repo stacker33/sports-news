@@ -8,3 +8,5 @@ Editors' requests from the site go here (`inbox-worker.js`). ntfy.sh, used befor
 4. In the worker: **Bindings** → **Add** → **D1 database**. Variable name: `DB` (exactly). Database: `radar-inbox` → **Deploy**.
 5. **Edit code**: delete everything, paste all of `worker/inbox-worker.js`, **Deploy**.
 6. Copy the address (`https://radar-inbox.<your-name>.workers.dev`) and send it to Claude.
+
+Address in use: `https://radar-inbox.studio-deploy.workers.dev`
