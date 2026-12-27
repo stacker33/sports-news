@@ -125,7 +125,12 @@ test('a site already in the radar, a repeat request, or no admin chat: no questi
   const t = fakeTg();
   const r = await processSourceRequests({}, [{ url: 'https://www.one.co.il/', at: now }, { url: 'https://one.co.il/x', at: now }], { now, env, known: builtinHosts(SOURCES), discover: async () => assert.fail('not probed'), tg: t.tg });
   assert.deepEqual(r.userSources.list.map((x) => x.status), ['exists']);
-  assert.equal(t.calls.filter((c) => c.method === 'sendMessage').length, 0);
+  const sent = t.calls.filter((c) => c.method === 'sendMessage');
+  assert.equal(sent.length, 1); // one note that someone asked; the same batch's repeat adds nothing
+  assert.match(sent[0].body.text, /כבר ברדאר/);
+  const later = fakeTg();
+  await processSourceRequests(r.userSources, [{ url: 'https://one.co.il/', by: 'דני', at: now }], { now: now + 60e3, env, discover: async () => assert.fail(), tg: later.tg });
+  assert.match(later.calls.find((c) => c.method === 'sendMessage').body.text, /דני/); // asked again later: told again
   const off = await processSourceRequests({}, [{ url: 'https://www.site.gr/', at: now }], { now, env: {}, discover: async () => assert.fail(), tg: async () => assert.fail() });
   assert.equal(off.userSources.list.length, 0);
 });

@@ -169,6 +169,7 @@ export function keyboardFor(e, env, k = 's') {
   if (e.status === 'approved') return { inline_keyboard: [[{ text: '🗑️ להסיר מהרדאר', url: decisionLink(env, 'rm', e, k) }]] };
   return { inline_keyboard: [] };
 }
+const STATE_HE = { exists: '☑️ האתר כבר ברדאר', approved: '✅ האתר כבר אושר ונקרא', pending: '⏳ כבר ממתין לאישור שלך', rejected: '❌ נדחה לאחרונה', failed: '⚠️ לאחרונה לא נמצאו בו ידיעות לקריאה' };
 const DONE = { approved: '✅ <b>אושר</b>: נקרא בכל ריצה, אצל כל העורכים', rejected: '❌ <b>נדחה</b>', removed: '🗑️ <b>הוסר מהרדאר</b>' };
 
 // prev = { list: [entry], queue: [request], error }; decisions = [{ a, id, s }] from the approve page
@@ -209,6 +210,14 @@ export async function processSourceRequests(prev = {}, requests = [], { now = Da
   }
 
   // 2. new requests: find the feed, then ask the admin
+  const tellAsked = (r, site, state, e) =>
+    call('sendMessage', {
+      chat_id: admin,
+      text: `➕ <b>ביקשו להוסיף מקור</b>${r.by ? ` (${esc(r.by)})` : ''}\n${esc(site)}\n${state}`,
+      parse_mode: 'HTML',
+      link_preview_options: { is_disabled: true },
+      ...(e?.status === 'pending' ? { reply_markup: keyboardFor(e, env) } : {}),
+    }).catch(() => {});
   const later = [];
   let done = 0;
   for (const r of st.queue) {
@@ -219,13 +228,19 @@ export async function processSourceRequests(prev = {}, requests = [], { now = Da
     const site = cleanUrl(r.url);
     const host = site && hostOf(site);
     if (!host) continue;
-    // the same site twice (waiting, approved or recently decided) is one request
-    if (st.list.some((e) => e.host === host && e.status !== 'removed')) continue;
+    // the same site twice (waiting, approved or recently decided) is one request; the admin still hears that it was asked
+    // again, so no editor's request disappears without a message (2026-12-27)
+    const prior = st.list.find((e) => e.host === host && e.status !== 'removed');
+    if (prior) {
+      if (prior.at < now) await tellAsked(r, site, STATE_HE[prior.status] || prior.status, prior);
+      continue;
+    }
     done++;
     const base = { id: randomBytes(4).toString('hex'), site, host, name: r.name || host, at: now };
     if (known.has(host)) {
       st.list.push({ ...base, status: 'exists' });
       changed++;
+      await tellAsked(r, site, STATE_HE.exists);
       continue;
     }
     const feed = await discover(site).catch(() => null);

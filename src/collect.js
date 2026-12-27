@@ -774,7 +774,7 @@ export async function collect({ log = console.log, force = false } = {}) {
   if (srcMsg) await adminSend(srcMsg).catch(() => {}); // the weekly source report (tallied above)
   if (mailsSent) log(`[mail] sent ${mailsSent} to web@sport5.co.il`);
   // ➕ sites editors asked to add: the admin approves each one in Telegram; approved ones are read from the next run
-  const { userSources: userSourcesSt } = await processSourceRequests(state.userSources, sourceReqs, { now, known: builtinHosts(SOURCES), decisions: srcDecisions }).catch((e) => ({ userSources: { ...(state.userSources || {}), error: String(e.message) } }));
+  const { userSources: userSourcesSt } = await processSourceRequests(state.userSources, sourceReqs, { now, known: builtinHosts(SOURCES), decisions: srcDecisions }).catch((e) => ({ userSources: { ...(state.userSources || {}), queue: [...(state.userSources?.queue || []), ...sourceReqs], error: String(e.message) } })); // keep the requests for the next run
   // ✈️ Israelis abroad editors suggested: the admin approves each one; approved ones are tracked from the next run
   let { userAthletes: userAthletesSt } = await processAthleteRequests(state.userAthletes, athleteReqs, { now, onList: athletes, decisions: srcDecisions }).catch((e) => ({ userAthletes: { ...(state.userAthletes || {}), error: String(e.message) } }));
   // 🛡️ the admin's own signed changes (src/adminops.js): applied after the suggestions above, so "approve" can name a suggestion that arrived in this run

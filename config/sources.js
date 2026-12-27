@@ -203,8 +203,8 @@ export const SOURCES = [
   { id: 'top-cy', name: 'Google News', url: gtop('el-CY'), lang: 'el', country: 'Cyprus', weight: 1, google: true, top: true, every: 10 },
 
   // ---------- World (other languages, translated in the app) ----------
-  { id: 'marca-laliga', name: 'Marca', url: 'https://e00-marca.uecdn.es/rss/futbol/primera-division.xml', lang: 'es', weight: 2, sport: 'football' },
-  { id: 'marca-basket', name: 'Marca', url: 'https://e00-marca.uecdn.es/rss/baloncesto.xml', lang: 'es', weight: 2, sport: 'basketball' },
+  { id: 'marca-laliga', name: 'Marca', url: 'https://objetos-xlk.estaticos-marca.com/rss/futbol/primera-division.xml', lang: 'es', weight: 2, sport: 'football' },
+  { id: 'marca-basket', name: 'Marca', url: 'https://objetos-xlk.estaticos-marca.com/rss/baloncesto.xml', lang: 'es', weight: 2, sport: 'basketball' },
   { id: 'as', name: 'AS', url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/portada/', lang: 'es', weight: 2 },
   { id: 'as-futbol', name: 'AS', url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/section/futbol/portada/', lang: 'es', weight: 2, sport: 'football', every: 3 },
   { id: 'as-laliga', name: 'AS', url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/section/futbol/subsection/primera/', lang: 'es', weight: 2, sport: 'football', every: 3 },
@@ -254,7 +254,7 @@ export const SOURCES = [
   { id: 'record', name: 'Record', url: 'https://www.record.pt/rss', lang: 'pt', country: 'Portugal', weight: 2, assist: true, every: 3 },
   { id: 'ge-globo', name: 'ge', url: 'https://ge.globo.com/rss/ge/', lang: 'pt', country: 'Brazil', weight: 2, assist: true, every: 3, max: 60 },
   { id: 'ole', name: 'Olé', url: 'https://www.ole.com.ar/rss/ultimas-noticias/', lang: 'es', country: 'Argentina', weight: 2, assist: true, every: 3 },
-  { id: 'fotomac', name: 'Fotomaç', url: 'https://www.fotomac.com.tr/rss/anasayfa.xml', lang: 'tr', country: 'Turkey', weight: 2, assist: true, every: 3 },
+  { id: 'fotomac', name: 'Fotomaç', url: 'https://www.fotomac.com.tr/rss/son24saat.xml', lang: 'tr', country: 'Turkey', weight: 2, assist: true, every: 3 },
   { id: 'novasports', name: 'Novasports', url: 'https://www.novasports.gr/rss', lang: 'el', country: 'Greece', weight: 2, assist: true, every: 3 },
   { id: 'vi-nl', name: 'Voetbal International', url: 'https://www.vi.nl/rss', lang: 'nl', country: 'Netherlands', weight: 2, sport: 'football', assist: true, every: 3 },
   { id: 'nu-voetbal', name: 'NU.nl', url: 'https://www.nu.nl/rss/Voetbal', lang: 'nl', country: 'Netherlands', weight: 1, sport: 'football', assist: true, every: 3 },
