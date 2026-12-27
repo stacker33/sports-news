@@ -761,7 +761,7 @@ export async function collect({ log = console.log, force = false } = {}) {
   const healthAlerts = await adminHealthAlerts(sourceHealth, state.healthAlerts || {}, now).catch(() => state.healthAlerts || {});
   const adminGreeted = await adminHello(state.adminGreeted).catch(() => state.adminGreeted || null);
   // Editors' feedback: 📣 reports → admin's Telegram; 👍/👎 votes → data/votes.json (the pilot's labelled set)
-  const { feedback, reports, searches, mails, sourceReqs, athleteReqs, adminMsgs, decisions: srcDecisions } = await loadFeedback(state.feedback, now);
+  const { feedback, reports, searches, mails, sourceReqs, athleteReqs, adminMsgs, decisions: srcDecisions, error: channelError } = await loadFeedback(state.feedback, now);
   const userSearch = nextUserSearches(state.userSearch, searches, now); // fetched from the next run on
   const reportsSent = await adminReports(reports).catch(() => 0);
   await writeJson(join(DATA, 'votes.json'), votesFile(feedback, now));
@@ -769,7 +769,7 @@ export async function collect({ log = console.log, force = false } = {}) {
   const { mail, sent: mailsSent, newError: mailError } = await sendMails(state.mail, mails, now).catch((e) => ({ mail: { ...(state.mail || {}), error: String(e.message) }, sent: 0, newError: null }));
   if (mailError) await adminSend(`✉️ <b>רדאר ספורט: שליחת מייל נכשלה</b>\n${mailError.replace(/[<>&]/g, '')}\nהידיעות ממתינות וינסו שוב בריצות הבאות. לא תקבל על זה הודעה נוספת היום.`).catch(() => {});
   // 🩺 the radar watches itself (src/selfcheck.js): a private message to the admin when something stops quietly
-  const { selfAlerts, message: selfMsg } = selfCheck({ now, tg, ai, stateFrom: process.env.STATE_FROM || null, tookMs: Date.now() - started }, state.selfAlerts);
+  const { selfAlerts, message: selfMsg } = selfCheck({ now, tg, ai, channelError, stateFrom: process.env.STATE_FROM || null, tookMs: Date.now() - started }, state.selfAlerts);
   if (selfMsg) await adminSend(selfMsg).catch(() => {});
   if (srcMsg) await adminSend(srcMsg).catch(() => {}); // the weekly source report (tallied above)
   if (mailsSent) log(`[mail] sent ${mailsSent} to web@sport5.co.il`);

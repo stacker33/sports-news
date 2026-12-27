@@ -33,7 +33,7 @@ test('self-check: one failed run is noise (Telegram "fetch failed", Gemini 503);
   const r3 = selfCheck(e, r2.selfAlerts);
   assert.match(r3.message, /fetch failed/);
   assert.match(r3.message, /HTTP 503/);
-  assert.deepEqual(selfCheck({ now: noon, tg: {}, ai: {} }, r3.selfAlerts).selfAlerts._streak, { 'tg-error': 0, ai: 0 }); // one good run resets
+  assert.deepEqual(selfCheck({ now: noon, tg: {}, ai: {} }, r3.selfAlerts).selfAlerts._streak, { 'tg-error': 0, ai: 0, channel: 0 }); // one good run resets
 });
 
 test('self-check: 90% of the daily cap is normal late in the evening, a warning earlier, and at 100% always', () => {
@@ -79,4 +79,11 @@ test('live events go to the channel once each; what is already in the data when 
     globalThis.fetch = before;
     process.env = env;
   }
+});
+
+test('self-check: editors\' requests that cannot be read for three runs are reported', () => {
+  let prev = {};
+  let r;
+  for (let i = 0; i < 3; i++) prev = (r = selfCheck({ now: noon, channelError: 'HTTP 429' }, prev)).selfAlerts;
+  assert.match(r.message, /ntfy\.sh.*HTTP 429/);
 });

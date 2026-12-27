@@ -31,6 +31,7 @@ export async function loadFeedback(prev = {}, now = Date.now()) {
   const athleteReqs = []; // ✈️ players / coaches editors want tracked
   const adminMsgs = []; // 🛡️ signed changes from the admin's own browser (src/adminops.js: checked against ADMIN_PUBKEY there; nothing is trusted here)
   const decisions = []; // the admin's ✅ / ❌ / 🗑️ from the approve page (signed; checked in src/usersources.js)
+  let error = null; // the channel could not be read: reported by src/selfcheck.js, not swallowed
   try {
     const res = await fetch(`${TOPIC}/json?poll=1&since=${encodeURIComponent(st.since)}`, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -89,10 +90,10 @@ export async function loadFeedback(prev = {}, now = Date.now()) {
         reports.push({ name: str(j.name, 30), text: str(j.text, 1000), link: str(j.link, 600), page: str(j.page, 40), at: m.time * 1000 });
       }
     }
-  } catch {
-    // ntfy unreachable: try again next run
+  } catch (e) {
+    error = String(e.message).slice(0, 120); // ntfy unreachable or refusing: try again next run
   }
-  return { feedback: st, reports, searches, mails, sourceReqs, athleteReqs, adminMsgs, decisions };
+  return { feedback: st, reports, searches, mails, sourceReqs, athleteReqs, adminMsgs, decisions, error };
 }
 
 // the public file: per story the vote counts and what the story was (no device ids)
