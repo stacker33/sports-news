@@ -70,5 +70,12 @@ test('Google pace: a shared budget, the most overdue first, halved on a block an
   assert.equal(nextPace(40, { asked: 40, refused: 10 }).budget, 20);
   assert.equal(nextPace(G_MIN, { asked: 12, refused: 12 }).budget, G_MIN);
   assert.equal(nextPace(40, { asked: 40, refused: 1 }).budget, 40);
-  assert.equal(nextPace(G_MAX, { asked: 60, refused: 0 }).budget, G_MAX);
+  assert.equal(nextPace(G_MAX, { asked: G_MAX, refused: 0 }).budget, G_MAX);
+  // the refused size is remembered: fast up to a little under it, then one at a time
+  let p = nextPace(66, { asked: 66, refused: 28 });
+  assert.deepEqual(p, { budget: 33, ceil: 46 });
+  const seen = [];
+  for (let i = 0; i < 5; i++) { p = nextPace(p.budget, { asked: p.budget, refused: 0 }, p.ceil); seen.push(p.budget); }
+  assert.deepEqual(seen, [39, 45, 46, 47, 48]);
+  assert.equal(nextPace(40, { asked: 9, refused: 0 }).budget, 40, 'a budget that was not used does not grow');
 });

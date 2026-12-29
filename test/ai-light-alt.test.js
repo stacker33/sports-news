@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 // The free quota is counted per model: a 429 of the light model sends the cards to the other light one, and the most
 // important stories are written first. The network is mocked.
-test('cards: importance first, a 429 falls to the other light model, a headline with an invented number is dropped after two tries', async () => {
+test('cards: importance first, a 429 or an overload falls to the other light model, a headline with an invented number is dropped after two tries', async () => {
   process.env.AI_API_KEY = 'test';
   const now = Date.parse('2026-12-29T12:00:00Z');
   const asked = [];
@@ -33,5 +33,14 @@ test('cards: importance first, a 429 falls to the other light model, a headline 
   const n = asked.filter((a) => a.input.includes('Bad one')).length;
   await aiSummaries(build(), {}, r2.ai, now + 10 * 60000);
   assert.equal(asked.filter((a) => a.input.includes('Bad one')).length, n, 'rejected twice: not asked a third time');
+  // overloaded (503) instead of out of quota: the same way out, in the same run, and the path is not paused
+  asked.length = 0;
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { const r = await inner(u, o); return r.status === 429 ? { ok: false, status: 503, text: async () => 'overloaded' } : r; };
+  stories = build();
+  const r3 = await aiSummaries(stories, {}, {}, now);
+  assert.equal(stories.find((s) => s.id === 'top').ai.he.title, 'כותרת טובה בעברית');
+  assert.equal(r3.ai.pause.cards, undefined);
+  assert.equal(r3.stats.cards.alt, 2);
   delete process.env.AI_API_KEY;
 });

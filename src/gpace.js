@@ -22,9 +22,14 @@ export function paceGoogle(due, pace = {}, overdueOf = () => 0) {
   return { run: due.filter((s) => !isGoogle(s) || keep.has(s)), held: g.filter((s) => !keep.has(s)), budget };
 }
 
-// after the run: asked / refused → the next budget. One refusal is noise; a tenth of the searches is a block.
-export function nextPace(budget, { asked, refused }) {
-  if (!asked) return { budget };
-  if (refused >= 2 && refused / asked >= 0.1) return { budget: Math.max(G_MIN, Math.floor(budget / 2)) };
-  return { budget: refused ? budget : Math.min(G_MAX, budget + G_STEP) };
+// after the run: asked / refused → the next pace. One refusal is noise; a tenth of the searches is a block. The size that
+// was refused is remembered (`ceil`, a little under it): up to there the budget grows back quickly, above it one at a time,
+// so it settles under Google's limit instead of running into it every few runs.
+export function nextPace(budget, { asked, refused }, ceil = null) {
+  const keep = ceil ? { ceil } : {};
+  if (!asked) return { budget, ...keep };
+  if (refused >= 2 && refused / asked >= 0.1) return { budget: Math.max(G_MIN, Math.floor(budget / 2)), ceil: Math.max(G_MIN, Math.floor(asked * 0.7)) };
+  if (refused || asked < budget) return { budget, ...keep }; // the budget was not really tried
+  const next = !ceil ? budget + G_STEP : budget < ceil ? Math.min(ceil, budget + G_STEP) : budget + 1;
+  return { budget: Math.min(G_MAX, next), ...(ceil ? { ceil: Math.max(ceil, next) } : {}) };
 }

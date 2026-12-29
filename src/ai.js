@@ -30,7 +30,8 @@ const STRONG_TIMEOUT = 75000; // the strong model thinks before it answers; past
 const GOOGLE = /generativelanguage\.googleapis\.com/.test(process.env.AI_BASE_URL || 'https://generativelanguage.googleapis.com');
 // thinking budget for the strong model: low gives Gemini Flash a fast thinking pass for natural Hebrew syntax & idioms; if rejected, skipped for good
 const REASONING = GOOGLE ? ['low'] : [];
-// Google counts the free quota per model: when the light model answers 429, the cards go to this other light one
+// Google counts the free quota per model, and one model can be overloaded while another answers (2026-12-29: the light model
+// answered 503 for hours, 520 of 761 headlines stayed machine-translated): the work then goes to this other light one
 const LIGHT_ALT = process.env.AI_MODEL_LIGHT_ALT ?? (GOOGLE ? 'gemini-3.1-flash-lite' : '');
 let reasoningLevel = 0;
 const reasoningParamOk = () => reasoningLevel < REASONING.length;
@@ -302,7 +303,44 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
   const room = () => token && st.used < DAILY_CAP && st.hourly.length < PER_HOUR && !(st.cooldownUntil > now);
   // strong jobs (important stories) use the main model unless its DAILY quota is gone; light jobs use the light one
   const model = (strong) => (strong && st.mainOffDay !== day ? MODEL : FALLBACK);
+  // The light model, or the other light one when it is out of quota (rests 30 minutes) or overloaded (rests 15): not asked again
+  // on every call. count() is called for every request. Throws the first model's error when the other one does not exist here.
+  async function light(system, user, count) {
+    const alt = LIGHT_ALT && LIGHT_ALT !== FALLBACK && !st.lightAltOff;
+    let first = null;
+    if (!(alt && st.lightRestUntil > now)) {
+      try {
+        count();
+        const out = await cm(token, FALLBACK, system, user);
+        st.model = FALLBACK;
+        return out;
+      } catch (e) {
+        const quota = /HTTP 429/.test(e.message);
+        if (!alt || !(quota || transient(e.message))) throw e;
+        st.lightRestUntil = now + (quota ? 30 * 60000 : COOL_5XX_MS);
+        first = e;
+      }
+    }
+    try {
+      count();
+      const out = await cm(token, LIGHT_ALT, system, user);
+      st.model = LIGHT_ALT;
+      return out;
+    } catch (e) {
+      if (!/HTTP (404|400)/.test(e.message)) throw e;
+      st.lightAltOff = true; // no such model here
+      throw first || new Error('HTTP 503 light model resting');
+    }
+  }
+  const countCall = () => { st.used++; st.hourly.push(now); };
   async function call(system, user, strong = false) {
+    if (model(strong) === FALLBACK) {
+      try {
+        return await light(system, user, countCall);
+      } finally {
+        st.tokens = (st.tokens || 0) + (lastUsage?.total_tokens || 0);
+      }
+    }
     st.used++;
     st.hourly.push(now);
     const m = model(strong);
@@ -343,11 +381,7 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
             st.strong = { ...st.strong, alt: ALT, altOk: false, altErr: String(e2.message).slice(0, 80) };
           }
         }
-        st.used++;
-        st.hourly.push(now);
-        const out = await cm(token, FALLBACK, system, user);
-        st.model = FALLBACK;
-        return out;
+        return await light(system, user, countCall);
       }
       throw e;
     } finally {
@@ -381,26 +415,10 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
   for (let c = 0; c < CARD_CALLS_PER_RUN && pending.length && cday.used < CLASSIFY_CAP && !(st.clsCooldown > now) && !paused('cards'); c++) {
     if (c > 0 && pending.length < CARDS_PER_REQUEST) break; // a second call only for a backlog
     const batch = pending.splice(0, CARDS_PER_REQUEST);
-    cday.used++;
     try {
       const inputs = batch.map((s) => storyInput({ ...s, _members: cleanMembers(s) }, sums, heName));
-      const ask = (m) => cm(token, m, DESK_SYSTEM, inputs.map((x, i) => `### id: ${i}\n${x}`).join('\n\n'));
-      let out;
-      const altReady = LIGHT_ALT && LIGHT_ALT !== FALLBACK && !st.lightAltOff;
-      try {
-        if (altReady && st.lightRestUntil > now) throw new Error('HTTP 429 light model resting');
-        out = await ask(FALLBACK);
-      } catch (e) {
-        if (!altReady || !/HTTP 429/.test(e.message)) throw e;
-        if (!(st.lightRestUntil > now)) { st.lightRestUntil = now + 30 * 60000; cday.used++; }
-        try {
-          out = await ask(LIGHT_ALT);
-          cday.alt = (cday.alt || 0) + 1;
-        } catch (e2) {
-          if (/HTTP (404|400)/.test(e2.message)) st.lightAltOff = true; // no such model here
-          throw /HTTP (404|400)/.test(e2.message) ? e : e2;
-        }
-      }
+      const out = await light(DESK_SYSTEM, inputs.map((x, i) => `### id: ${i}\n${x}`).join('\n\n'), () => { cday.used++; });
+      if (st.model === LIGHT_ALT) cday.alt = (cday.alt || 0) + 1;
       cday.tokens = (cday.tokens || 0) + (lastUsage?.total_tokens || 0); // for the daily usage / cost estimate
       for (const r of out.items || out.stories || []) {
         const i = Number(String(r.id).replace(/\D/g, ''));
@@ -538,6 +556,6 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
     else if (h) s.ai = { he: { title: h.title_he } };
   }
   stats.paused = Object.keys(st.pause).filter(paused);
-  stats.cards = { used: cday.used, cap: CLASSIFY_CAP, alt: cday.alt || 0, waiting: Math.max(0, cardStats.waiting - done0), waitingAll: Math.max(0, cardStats.waitingAll - done0), error: st.clsError ? (st.clsError.match(/HTTP \d{3}/)?.[0] || st.clsError.slice(0, 60)) : null, pausedUntil: st.clsCooldown > now ? st.clsCooldown : null };
+  stats.cards = { used: cday.used, cap: CLASSIFY_CAP, alt: cday.alt || 0, waiting: Math.max(0, cardStats.waiting - done0), waitingAll: Math.max(0, cardStats.waitingAll - done0), error: st.clsError ? (st.clsError.match(/HTTP \d{3}/)?.[0] || st.clsError.slice(0, 60)) : null, pausedUntil: Math.max(st.clsCooldown > now ? st.clsCooldown : 0, paused('cards') ? st.pause.cards.until : 0) || null };
   return { ai: st, done, stats };
 }

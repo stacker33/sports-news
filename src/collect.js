@@ -185,7 +185,7 @@ export async function collect({ log = console.log, force = false } = {}) {
   await Promise.all([readAll(order.filter((i) => !isGoogle(due[i])), 12), readAll(order.filter((i) => isGoogle(due[i])), G_AT_ONCE)]);
   const gAsked = order.filter((i) => isGoogle(due[i]));
   const gRefused = gAsked.filter((i) => !results[i].ok && /HTTP 429/.test(results[i].error?.message)).length;
-  const gpace = nextPace(gBudget, { asked: gAsked.length, refused: gRefused });
+  const gpace = nextPace(gBudget, { asked: gAsked.length, refused: gRefused }, state.gpace?.ceil);
   log(`[google] ${gAsked.length} searches, ${gRefused} refused, ${gHeld.length} held for the next run; budget ${gBudget} -> ${gpace.budget}`);
   timer.mark('fetch');
   // watch query schedule: success resets, failure backs off; queries no longer generated are forgotten

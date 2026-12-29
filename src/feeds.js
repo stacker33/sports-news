@@ -248,16 +248,19 @@ export async function fetchFeed(source, timeoutMs = 15000) {
     const j = await res.json();
     return source.parser === 'espn' ? parseEspn(j, source) : source.parser === 'wordpress' ? parseWordPress(j, source) : parseBluesky(j, source);
   }
-  const get = (accept) => fetch(source.url, { headers: { 'user-agent': UA, accept }, signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
-  let res = await get('application/rss+xml, application/atom+xml, application/xml, text/xml, */*');
-  // 406 / 415: the server refuses the list of formats, not the feed (three sites from 2026-12-29): ask once more plainly
-  if (res.status === 415 || res.status === 406) res = await get('*/*');
+  const res = await fetch(source.url, {
+    headers: { 'user-agent': UA, accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' },
+    signal: AbortSignal.timeout(timeoutMs),
+    redirect: 'follow',
+  });
   if (source.parser === 'youtube' && res.status === 404) return fetchYouTubePage(source, timeoutMs);
   if (!res.ok) throw httpError(res);
   const xml = await readText(res);
   const doc = parser.parse(xml);
 
   if (source.parser === 'youtube') return parseYouTube(doc, source);
+  // 200 with a web page instead of the feed (a block or maintenance page) is a failure, not a quiet source
+  if (doc?.rss === undefined && doc?.['rdf:RDF'] === undefined && doc?.feed === undefined) throw new Error('not a feed');
   const rssItems = arr(doc?.rss?.channel?.item ?? doc?.['rdf:RDF']?.item);
   const atomItems = arr(doc?.feed?.entry);
   const out = [];
