@@ -56,6 +56,9 @@ import { editorialRank, loadRankConfig, loadVocabulary as loadRankVocabulary } f
 import { capG1Mode, capStories, applyCap, pinInto, telegramPinIds, israeliOnlyStory } from './capselect.js';
 import { settleClock12 } from './feedtime.js';
 import { recordFailure } from './backoff.js';
+import { paceGoogle, nextPace, isGoogle, G_AT_ONCE, G_START } from './gpace.js';
+import { isBackground, isSoft } from './background.js';
+import { hebrewNames } from './names.js';
 import { pruneMeta } from './metaprune.js';
 import { stageTimer } from './timing.js';
 import { linkKey, linkIndex, sharedLinks, sameArticle, carryOver } from './articlelink.js';
@@ -164,16 +167,26 @@ export async function collect({ log = console.log, force = false } = {}) {
   // trend searches that stopped being run more than 48 h ago: their schedule entry is dead weight (src/metaprune.js)
   const prunedMeta = pruneMeta(meta, new Set(sources.map((s) => s.id)), now);
   if (prunedMeta) log(`[meta] removed ${prunedMeta} stale trend-search entries`);
-  const due = sources.filter((s) => {
+  const everyOf = (s) => s.every ?? (s.google ? 3 : 1);
+  const allDue = sources.filter((s) => {
     const m = meta[s.id];
     if (!m || force) return true;
     if (m.cooldownUntil && now < m.cooldownUntil) return false;
-    const every = s.every ?? (s.google ? 3 : 1);
-    return now - (m.last || 0) >= every * 60000 - 15000;
+    return now - (m.last || 0) >= everyOf(s) * 60000 - 15000;
   });
+  // Google News: one shared budget per run (src/gpace.js); the held ones stay due and go first next time
+  const { run: due, held: gHeld, budget: gBudget } = force || process.env.GOOGLE_PACE === 'off' ? { run: allDue, held: [], budget: state.gpace?.budget || G_START } : paceGoogle(allDue, state.gpace, (s) => (meta[s.id]?.last ? (now - meta[s.id].last) / (everyOf(s) * 60000) : Infinity));
 
   timer.mark('setup');
-  const results = await pool(due, 12, (s) => fetchFeed(s));
+  // Google's searches a few at a time, next to everything else
+  const results = new Array(due.length);
+  const readAll = async (idx, limit) => (await pool(idx, limit, (i) => fetchFeed(due[i]))).forEach((r, k) => { results[idx[k]] = r; });
+  const order = due.map((_, i) => i);
+  await Promise.all([readAll(order.filter((i) => !isGoogle(due[i])), 12), readAll(order.filter((i) => isGoogle(due[i])), G_AT_ONCE)]);
+  const gAsked = order.filter((i) => isGoogle(due[i]));
+  const gRefused = gAsked.filter((i) => !results[i].ok && /HTTP 429/.test(results[i].error?.message)).length;
+  const gpace = nextPace(gBudget, { asked: gAsked.length, refused: gRefused });
+  log(`[google] ${gAsked.length} searches, ${gRefused} refused, ${gHeld.length} held for the next run; budget ${gBudget} -> ${gpace.budget}`);
   timer.mark('fetch');
   // watch query schedule: success resets, failure backs off; queries no longer generated are forgotten
   const watchRun = watchPlan.run.filter((c) => due.some((d) => d.id === c.id));
@@ -588,6 +601,9 @@ export async function collect({ log = console.log, force = false } = {}) {
     s.cov = storyCoverage(s, s5check, ev);
     s.v = storyViews(s, ev);
     s.ed = editorialRank(s, { now, cfg: rankCfg, votes: state.feedback?.votes?.[s.id], heName });
+    // for the page only (src/background.js): collapsed background items, and soft items that may share one card
+    if (isBackground(s)) s.bg = true;
+    if (isSoft(s)) s.soft = true;
   }
   // quality numbers for the watchlist page (src/metrics.js): measured, never fed back into collection
   const rejectedNow = [...rejected.values()];
@@ -650,7 +666,13 @@ export async function collect({ log = console.log, force = false } = {}) {
   const shownIds = new Set(); // articles in a published story (for the save-time trim)
   for (const s of stories) {
     for (const m of s._members) shownIds.add(m.id);
-    if (s.sum) Object.assign(s.sum, { he: sums[s.sum.id]?.he, en: sums[s.sum.id]?.en });
+    // club and player names left in Latin letters by the machine translation or the model (src/names.js)
+    const pairs = [...new Map([...(s._names || []), ...(s.tags || []).map((g) => [g.en, g.he]), ...(s.athletes || []).map((a) => [a, heName(a)])])];
+    const fixHe = (x, orig = s.title) => hebrewNames(x, pairs, orig);
+    if (s.lang !== 'he' && s.t?.he?.title && s.t.he.from) s.t.he = { ...s.t.he, title: fixHe(s.t.he.title) };
+    if (s.fv?.t?.he?.from) s.fv.t.he = { ...s.fv.t.he, title: fixHe(s.fv.t.he.title, s.fv.title) };
+    if (s.ai?.he) s.ai = { ...s.ai, he: { ...s.ai.he, title: fixHe(s.ai.he.title), ...(s.ai.he.sum ? { sum: fixHe(s.ai.he.sum) } : {}) } };
+    if (s.sum) Object.assign(s.sum, { he: fixHe(sums[s.sum.id]?.he), en: sums[s.sum.id]?.en });
     delete s._members;
     delete s._names;
   }
@@ -811,7 +833,7 @@ export async function collect({ log = console.log, force = false } = {}) {
   await writeJson(join(DATA, 'sources.json'), {
     generatedAt: now,
     tookMs: Date.now() - started,
-    ai: { ok: !ai.error, error: ai.error || null, used: ai.used || 0, cap: aiCap(), tokens: ai.tokens || 0, model: ai.model || null },
+    ai: { ok: !ai.error, error: ai.error || null, used: ai.used || 0, cap: aiCap(), tokens: ai.tokens || 0, model: ai.model || null, cards: aiStats?.cards || null },
     health: sourceHealth,
     userSources: publicList(userSourcesSt),
     athleteRequests: publicAthleteList(userAthletesSt),
@@ -840,8 +862,9 @@ export async function collect({ log = console.log, force = false } = {}) {
     athletes: { waiting: count(userAthletesSt.list, 'pending'), approved: count(userAthletesSt.list, 'approved'), queue: (userAthletesSt.queue || []).length, error: userAthletesSt.error || null },
     votes: Object.keys(feedback.votes || {}).length,
     reportsWaiting: reportQueue.length,
+    google: { asked: gAsked.length, refused: gRefused, held: gHeld.length, budget: gpace.budget },
   });
-  await writeJson(statePath, { savedAt: now, adminSeen, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, reportQueue, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, _o, _r, _cc, ...rest }) => rest) });
+  await writeJson(statePath, { savedAt: now, gpace, adminSeen, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, reportQueue, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, _o, _r, _cc, ...rest }) => rest) });
   clearJournal(journal); // saved: the memory now holds what was posted
 
   timer.mark('publish');

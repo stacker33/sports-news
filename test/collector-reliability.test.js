@@ -26,10 +26,10 @@ function shift(dir, ms) {
   for (const it of st.items) for (const k of ['published', 'seen']) it[k] -= ms;
   save(dir, st);
 }
-function run(dir, scenario) {
+function run(dir, scenario, env = {}) {
   const scen = join(dir, 'scenario.json');
   writeFileSync(scen, JSON.stringify(scenario));
-  const r = spawnSync(process.execPath, ['--import', preload, join(ROOT, 'src', 'collect.js')], { cwd: ROOT, env: { PATH: process.env.PATH, RADAR_DATA_DIR: dir, MOCK_SCENARIO: scen, STATE_ERROR_FILE: join(dir, '.err') }, encoding: 'utf8', timeout: 120000 });
+  const r = spawnSync(process.execPath, ['--import', preload, join(ROOT, 'src', 'collect.js')], { cwd: ROOT, env: { PATH: process.env.PATH, GOOGLE_PACE: 'off', RADAR_DATA_DIR: dir, MOCK_SCENARIO: scen, STATE_ERROR_FILE: join(dir, '.err'), ...env }, encoding: 'utf8', timeout: 120000 });
   const asked = JSON.parse((r.stdout.match(/ASKED (\[.*\])/) || [, '[]'])[1]);
   return { status: r.status, out: r.stdout, err: r.stderr, asked, lines: r.stdout.split('\n') };
 }
@@ -186,4 +186,22 @@ test('an old state (records without the new fields, a saved failing streak) is r
   assert.equal(m.maisfutebol.failKind, 'transient');
   assert.ok(Math.abs(m.maisfutebol.cooldownUntil - m.maisfutebol.last - 15 * MIN) < 1000, 'a transient error keeps the flat 15 minutes');
   assert.equal(m.maisfutebol.failStreak, 5);
+});
+
+test('Google pace end to end: the first run reads everything, a block halves the budget, the held searches wait without a failure on record', () => {
+  const dir = newDir();
+  save(dir, { savedAt: Date.now() - 5 * MIN, items: [] });
+  const blocked = { 'news.google.com': { status: 429 } };
+  const env = { GOOGLE_PACE: '' };
+  const r1 = run(dir, blocked, env);
+  assert.equal(r1.status, 0, r1.err);
+  const line = (r) => r.lines.find((l) => l.includes('[google]')) || '';
+  assert.match(line(r1), / 0 held/);
+  assert.equal(stateOf(dir).gpace.budget, 30);
+  shift(dir, 40 * MIN); // the cooldown of all is over: only the budget is asked, the rest keep their record
+  const r2 = run(dir, blocked, env);
+  assert.match(line(r2), /30 searches, 30 refused, \d+ held/);
+  assert.equal(stateOf(dir).gpace.budget, 15);
+  const st = JSON.parse(readFileSync(join(dir, 'status.json'), 'utf8'));
+  assert.equal(st.google.asked, 30);
 });

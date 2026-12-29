@@ -22,7 +22,7 @@ test('story cards: Hebrew headline + one-or-two-sentence summary + subject, atta
   const { aiSummaries, attachDesk } = await import('../src/ai.js');
   const now = Date.parse('2026-10-12T12:00:00Z');
   const mk = (i, title) => ({ id: `s${i}`, title, lang: 'nl', langs: ['nl'], sport: 'football', first: now - 60000, score: 1, sourceCount: 1, _members: [{ id: `m${i}`, title, published: now - 60000, summary: '' }] });
-  const stories = [mk(0, 'Real Madrid bereikt akkoord met Courtois'), mk(1, 'Assistent-coach kritisch'), mk(2, 'Open training bij Ajax')];
+  const stories = [mk(0, 'Real Madrid bereikt akkoord met Courtois tot 2028'), mk(1, 'Assistent-coach kritisch'), mk(2, 'Open training bij Ajax')];
   const { ai } = await aiSummaries(stories, {}, {}, now);
   assert.ok(sent.some((x) => x.includes('You prepare story cards')));
   assert.deepEqual(stories[0].ai.he, { title: 'ריאל מדריד הגיעה להסכם עם קורטואה על הארכת חוזה', sum: 'השוער הבלגי יחתום עד 2028.' });

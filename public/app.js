@@ -411,6 +411,8 @@ const state = {
   ui: store.get('ui', 'he'),
   showOff: {}, // per tab: the collapsed "outside the desk's beat" stories are open
   offList: [],
+  more: new Map(), // card id -> { items, tags }: the lines under a card (group.js)
+  moreOpen: new Set(),
   tab: TABS.includes(store.get('tab')) ? store.get('tab') : OLD_TAB[store.get('tab')] || 'top',
   // football / basketball switch inside Israelis abroad and Israeli monitoring (remembered per tab)
   sw: { ilmon: store.get('sw.ilmon', 'all') },
@@ -932,6 +934,7 @@ function visibleStories() {
     return list.filter((s) => sc.get(s) > 0).sort((a, b) => sc.get(b) - sc.get(a) || (b.latest || b.first) - (a.latest || a.first)).slice(0, 300);
   };
   state.offList = [];
+  state.more = new Map();
   if (tp) {
     // an open topic: everything that matches
     const list = storiesFor().filter((s) => matchTopic(s, tp) && langOk(s) && s5ok(s) && filtersOk(s));
@@ -971,6 +974,15 @@ function visibleStories() {
   if (OFFBEAT_TABS.has(state.tab)) {
     state.offList = list.filter((s) => s.local || s.low || s.minor).slice(0, 150);
     list = list.filter((s) => !s.local && !s.low && !s.minor);
+    // background items (src/background.js) go to the same place, and repeats of one subject become lines under one
+    // card (group.js); not when the editor asked for one club / player: then everything is shown
+    if (!state.tag && !state.rival) {
+      const keep = (s) => !!claimFor(s);
+      state.offList = [...state.offList, ...list.filter((s) => s.bg && !keep(s))].slice(0, 250);
+      const g = RadarGroup.groupList(list.filter((s) => !s.bg || keep(s)), { keep });
+      list = g.list;
+      state.more = g.more;
+    }
   }
   // at the popular end, keep the list focused
   return list.slice(0, mixVal() >= 70 ? 120 : 300);
@@ -1305,10 +1317,35 @@ function cardHtmlV2(s, fresh) {
         .map((sp) => `<button type="button" data-fix="${sp}">${esc(L.fix[sp])}</button>`)
         .join('')}<button type="button" data-fix="${s.israel ? 'notIl' : 'il'}">${esc(s.israel ? L.fix.notIl : L.fix.il)}</button><button type="button" data-fix="hide">${esc(L.fix.hide)}</button></div>
       ${srcs}
+      ${moreHtml(s)}
     </div>
     ${img}
   </article>`;
 }
+// "More on this": the headlines folded under this card (group.js), three at first
+const MORE_SHOWN = 3;
+function moreHtml(s) {
+  const m = state.more.get(s.id);
+  if (!m?.items.length) return '';
+  const he = state.ui === 'he';
+  const open = state.moreOpen.has(s.id);
+  const items = open ? m.items : m.items.slice(0, MORE_SHOWN);
+  const rest = m.items.length - MORE_SHOWN;
+  const line = (x) => {
+    const d = disp(x);
+    // the same choice as the card's headline: the app's language first
+    const title = (he ? (x.lang === 'he' ? x.title : x.ai?.he?.title || (x.t?.he?.from ? x.t.he.title : '')) : x.lang === 'en' ? x.title : x.t?.en?.from ? x.t.en.title : '') || d.title;
+    return `<li data-id="${esc(x.id)}">${x.dateUnknown ? '' : `<span class="mo-t">${esc(hhmm(x.first))}</span>`}<a href="${esc(d.link === x.link && x.realLink ? x.realLink : d.link)}" target="_blank" rel="noopener" dir="auto">${esc(title)}</a><span class="mo-s">${esc(x.sources[0]?.name || '')}</span></li>`;
+  };
+  return `<div class="c-moreon"><div class="mo-h">${esc(he ? 'עוד על' : 'More on')} ${m.tags.map((g) => `<button type="button" class="tag mo-tag" data-tag="${esc(g.id)}" title="${esc(he ? 'כל הידיעות בנושא, ככרטיסים' : 'All its stories, as cards')}">${esc(tagName(g))}</button>`).join(' · ')}</div><ul>${items.map(line).join('')}</ul>${rest > 0 ? `<button type="button" class="mo-btn" aria-expanded="${open}">${esc(open ? (he ? 'פחות' : 'Less') : he ? `עוד ${rest}` : `${rest} more`)}</button>` : ''}</div>`;
+}
+$('list').addEventListener('click', (e) => {
+  const b = e.target.closest('.mo-btn');
+  if (!b) return;
+  const id = b.closest('.card').dataset.id;
+  state.moreOpen.has(id) ? state.moreOpen.delete(id) : state.moreOpen.add(id);
+  b.closest('.c-moreon').outerHTML = moreHtml(storiesFor().find((s) => s.id === id));
+});
 // summary opens / closes; "+N sources" opens the list
 function toggleSum(card, open) {
   const exp = card.querySelector('.c-exp');
@@ -1410,7 +1447,7 @@ function renderChrome() {
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => (el.placeholder = t()[el.dataset.i18nPlaceholder]));
 
   const counts = {};
-  if (state.data) for (const tab of TABS) counts[tab] = storiesFor(tab).filter((s) => inTab(s, tab) && (isAbroad(tab) || langOkFor(s))).length;
+  if (state.data) for (const tab of TABS) counts[tab] = storiesFor(tab).filter((s) => inTab(s, tab) && (isAbroad(tab) || langOkFor(s)) && !(OFFBEAT_TABS.has(tab) && (s.bg || s.local || s.low || s.minor || (tab === 'top' && s.sport === 'other' && !s.big)))).length;
   $('tabs').innerHTML = TABS.map(
     (tab) => `<button class="tab${isAbroad(tab) ? ' tab-abroad' : ''}" role="tab" data-tab="${tab}" aria-selected="${tab === state.tab}">${esc(V2 ? noEmoji(t().tabs[tab]) : t().tabs[tab])}${
       state.data ? `<span class="count">${counts[tab]}</span>` : ''
@@ -1784,7 +1821,7 @@ function renderList(freshIds = new Set()) {
   const off = state.offList;
   const offOpen = !!state.showOff[state.tab];
   const offHtml = off.length && !playersOnly
-    ? `<div class="offbeat-bar"><span>${esc(he ? `${off.length} ידיעות מחוץ לתחום הדסק: ליגות שלא במעקב, שגרה של קבוצות קטנות, כרטיסים, סקרים ושידורים (בלי ישראלי, כוכב או סיפור גדול)` : `${off.length} stories outside the desk's beat: leagues it doesn't follow, small clubs' routine news, tickets, polls, streams (no Israeli, star or big story)`)}</span><button type="button" class="small-btn" id="offToggle">${esc(offOpen ? (he ? 'הסתר' : 'Hide') : (he ? 'הצג' : 'Show'))}</button></div>${offOpen ? off.map((s) => cardHtml(s, freshIds.has(s.id))).join('') : ''}`
+    ? `<div class="offbeat-bar"><span>${esc(he ? `${off.length} ידיעות רקע ומחוץ לתחום הדסק: ליגות שלא במעקב, שגרה, תחזיות, גלריות, כרטיסים ושידורים (בלי ישראלי, דיווח רשמי או סיפור שמתפשט)` : `${off.length} background and off-beat stories: leagues the desk doesn't follow, routine, predictions, galleries, tickets, streams (nothing Israeli, official or spreading)`)}</span><button type="button" class="small-btn" id="offToggle">${esc(offOpen ? (he ? 'הסתר' : 'Hide') : (he ? 'הצג' : 'Show'))}</button></div>${offOpen ? off.map((s) => cardHtml(s, freshIds.has(s.id))).join('') : ''}`
     : '';
   $('list').innerHTML = cardsRow + (playersOnly ? '' : feedHead + banner + list.map((s) => cardHtml(s, freshIds.has(s.id))).join('') + offHtml + emptyV2 + webHtml());
   $('empty').hidden = V2 || list.length > 0 || (isAbroad(state.tab) && state.abroadView === 'players') || !!(SEARCH_URL && state.q.trim());

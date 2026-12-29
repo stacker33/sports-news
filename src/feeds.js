@@ -248,11 +248,10 @@ export async function fetchFeed(source, timeoutMs = 15000) {
     const j = await res.json();
     return source.parser === 'espn' ? parseEspn(j, source) : source.parser === 'wordpress' ? parseWordPress(j, source) : parseBluesky(j, source);
   }
-  const res = await fetch(source.url, {
-    headers: { 'user-agent': UA, accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' },
-    signal: AbortSignal.timeout(timeoutMs),
-    redirect: 'follow',
-  });
+  const get = (accept) => fetch(source.url, { headers: { 'user-agent': UA, accept }, signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
+  let res = await get('application/rss+xml, application/atom+xml, application/xml, text/xml, */*');
+  // 406 / 415: the server refuses the list of formats, not the feed (three sites from 2026-12-29): ask once more plainly
+  if (res.status === 415 || res.status === 406) res = await get('*/*');
   if (source.parser === 'youtube' && res.status === 404) return fetchYouTubePage(source, timeoutMs);
   if (!res.ok) throw httpError(res);
   const xml = await readText(res);

@@ -18,6 +18,7 @@
 
 import { RICH_MIN_SOURCES, RICH_ADDON, relevantMembers, selectSources, sourcesBlock, validateRich, withNumericConflicts, signature, shouldRefresh, richRecord, richForUi } from './storysum.js';
 import { itemRole, citedCompetitor } from './roles.js';
+import { numbersOk } from './names.js';
 
 const BASE_URL = (process.env.AI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai').replace(/\/$/, '');
 const ENDPOINT = `${BASE_URL}/chat/completions`;
@@ -29,6 +30,8 @@ const STRONG_TIMEOUT = 75000; // the strong model thinks before it answers; past
 const GOOGLE = /generativelanguage\.googleapis\.com/.test(process.env.AI_BASE_URL || 'https://generativelanguage.googleapis.com');
 // thinking budget for the strong model: low gives Gemini Flash a fast thinking pass for natural Hebrew syntax & idioms; if rejected, skipped for good
 const REASONING = GOOGLE ? ['low'] : [];
+// Google counts the free quota per model: when the light model answers 429, the cards go to this other light one
+const LIGHT_ALT = process.env.AI_MODEL_LIGHT_ALT ?? (GOOGLE ? 'gemini-3.1-flash-lite' : '');
 let reasoningLevel = 0;
 const reasoningParamOk = () => reasoningLevel < REASONING.length;
 const HEADLINES_PER_REQUEST = 30;
@@ -353,6 +356,7 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
   }
 
   let done = 0;
+  let done0 = 0; // cards written in this run
   // 0) cards: every new foreign story gets a fluent Hebrew headline, a one-or-two-sentence Hebrew summary and the
   // subject verdict, in the run that collected it (own daily budget, the light model). The verdict decides off-beat
   // from the next run (attachDesk → markLocal); the headline and summary show at once.
@@ -360,26 +364,56 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
   st.cls = cday;
   st.desk = { ...(prev.desk || {}) };
   for (const [key, r] of Object.entries(st.desk)) if (now - r.at > KEEP_DAYS * 864e5) delete st.desk[key];
+  st.cardRej = Object.fromEntries(Object.entries(st.cardRej || {}).filter(([, r]) => now - r.at < KEEP_DAYS * 864e5));
   const pending = token
     ? stories
         .filter((s) => s.lang !== 'he' && now - s.first < 18 * 3600e3)
         .filter((s) => (st.desk[keyOf.get(s)]?.v || 1) < CARD_VERSION)
-        // the visible ones first, then the newest
-        .sort((a, b) => (a.local || a.minor || a.low ? 1 : 0) - (b.local || b.minor || b.low ? 1 : 0) || b.first - a.first)
+        // an answer rejected twice is not asked for again: the machine translation stays
+        .filter((s) => (st.cardRej[keyOf.get(s)]?.n || 0) < 2)
+        // what the editor sees first goes first: the visible stories by the page's own default order (importance and
+        // freshness, half and half), then background items, then the collapsed ones
+        .map((s) => [s, s.local || s.minor || s.low ? 2 : s.bg ? 1 : 0, (s.ed?.score ?? 50) / 100 + Math.exp(-(now - s.first) / (6 * 3600e3))])
+        .sort((a, b) => a[1] - b[1] || b[2] - a[2])
+        .map(([s]) => s)
     : [];
+  const cardStats = { waiting: pending.filter((s) => !s.local && !s.minor && !s.low && !s.bg).length, waitingAll: pending.length };
   for (let c = 0; c < CARD_CALLS_PER_RUN && pending.length && cday.used < CLASSIFY_CAP && !(st.clsCooldown > now) && !paused('cards'); c++) {
     if (c > 0 && pending.length < CARDS_PER_REQUEST) break; // a second call only for a backlog
     const batch = pending.splice(0, CARDS_PER_REQUEST);
     cday.used++;
     try {
-      const out = await cm(token, FALLBACK, DESK_SYSTEM, batch.map((s, i) => `### id: ${i}\n${storyInput({ ...s, _members: cleanMembers(s) }, sums, heName)}`).join('\n\n'));
+      const inputs = batch.map((s) => storyInput({ ...s, _members: cleanMembers(s) }, sums, heName));
+      const ask = (m) => cm(token, m, DESK_SYSTEM, inputs.map((x, i) => `### id: ${i}\n${x}`).join('\n\n'));
+      let out;
+      const altReady = LIGHT_ALT && LIGHT_ALT !== FALLBACK && !st.lightAltOff;
+      try {
+        if (altReady && st.lightRestUntil > now) throw new Error('HTTP 429 light model resting');
+        out = await ask(FALLBACK);
+      } catch (e) {
+        if (!altReady || !/HTTP 429/.test(e.message)) throw e;
+        if (!(st.lightRestUntil > now)) { st.lightRestUntil = now + 30 * 60000; cday.used++; }
+        try {
+          out = await ask(LIGHT_ALT);
+          cday.alt = (cday.alt || 0) + 1;
+        } catch (e2) {
+          if (/HTTP (404|400)/.test(e2.message)) st.lightAltOff = true; // no such model here
+          throw /HTTP (404|400)/.test(e2.message) ? e : e2;
+        }
+      }
       cday.tokens = (cday.tokens || 0) + (lastUsage?.total_tokens || 0); // for the daily usage / cost estimate
       for (const r of out.items || out.stories || []) {
-        const s = batch[Number(String(r.id).replace(/\D/g, ''))];
+        const i = Number(String(r.id).replace(/\D/g, ''));
+        const s = batch[i];
         if (!s) continue;
         const title = clean(r.title_he);
-        const sum = clean(r.summary_he);
-        if (!goodHe(title)) continue; // rejected → retried on a later run
+        let sum = clean(r.summary_he);
+        if (!goodHe(title) || !numbersOk(title, inputs[i])) { // rejected → retried once on a later run
+          const k = keyOf.get(s);
+          st.cardRej[k] = { n: (st.cardRej[k]?.n || 0) + 1, at: now };
+          continue;
+        }
+        if (!numbersOk(sum, inputs[i])) sum = ''; // a number no source has: no summary rather than a wrong one
         st.desk[keyOf.get(s)] = {
           v: CARD_VERSION,
           title_he: clip(title, 220),
@@ -390,6 +424,7 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
           ...(goodHe(r.about_he || '') ? { about_he: clip(clean(r.about_he), 60) } : {}),
           at: now,
         };
+        done0++;
       }
       st.clsError = null;
       pathOk('cards');
@@ -503,5 +538,6 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
     else if (h) s.ai = { he: { title: h.title_he } };
   }
   stats.paused = Object.keys(st.pause).filter(paused);
+  stats.cards = { used: cday.used, cap: CLASSIFY_CAP, alt: cday.alt || 0, waiting: Math.max(0, cardStats.waiting - done0), waitingAll: Math.max(0, cardStats.waitingAll - done0), error: st.clsError ? (st.clsError.match(/HTTP \d{3}/)?.[0] || st.clsError.slice(0, 60)) : null, pausedUntil: st.clsCooldown > now ? st.clsCooldown : null };
   return { ai: st, done, stats };
 }

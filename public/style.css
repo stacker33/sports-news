@@ -1061,3 +1061,16 @@ body.v2 .c-rich { display: grid; gap: 8px; }
 .admin-box textarea, .bulk-box textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 12px; }
 .bulk-row { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin-top: 6px; }
 .adm-btns { white-space: nowrap; }
+
+/* "more on this": repeats of one subject as lines under one card (group.js) */
+.c-moreon { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 13.5px; }
+.mo-h { color: var(--muted); font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
+.mo-tag { border: 0; background: none; padding: 0; font: inherit; color: var(--text); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.c-moreon ul { list-style: none; margin: 0; padding: 0; }
+.c-moreon li { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; }
+.c-moreon li a { flex: 1; min-width: 0; color: var(--text); text-decoration: none; }
+.c-moreon li a:hover { text-decoration: underline; }
+.mo-t { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mo-s { color: var(--muted); font-size: 12px; white-space: nowrap; max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
+.mo-btn { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--muted); cursor: pointer; }
+@media (max-width: 640px) { .mo-s { display: none; } .c-moreon li { padding: 6px 0; } .mo-btn { padding: 8px 0; } }
