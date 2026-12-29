@@ -9,6 +9,7 @@
 // outlets as corroboration, or a changed headline as new information. Only headlines and descriptions are read,
 // and every story says so.
 import { readFileSync } from 'node:fs';
+import { heWords, COACH_HE } from './hebrew.js';
 
 const DEFAULTS = {
   weights: { israel: 3, importance: 2, news: 2, fresh: 2, attention: 1.5, coverage: 1.5, evidence: 0.75 },
@@ -32,10 +33,10 @@ const BIG = new Set(['c-uel', 'c-uecl', 'c-eurocup', 'c-unl', 'c-statecup', 'c-w
 const FAMILIES = [
   ['transfer', 0.85, 'Transfer / contract news', 'העברה / חוזה', /\b(transfer|signs?|signed|signing|here we go|loan|bid|offer|release clause|buyout|contract|extension|free agent|traded?|waived|joins|medical|talks|negotiat\w*|target)\b|העברה|חתם|חותם|השאלה|הצעה|סעיף שחרור|טרייד|חוזה|מגעים|משא ומתן|על הכוונת/i],
   ['injury', 0.8, 'Injury / fitness', 'פציעה / כשירות', /\b(injur\w*|surgery|ruled out|sidelined|setback|scan|mri|out for|return to training|cleared to play)\b|פציע|נפצע|ניתוח|יחמיץ|הושבת|חזר לאימונים/i],
-  ['coach', 0.8, 'Coaching change', 'שינוי בתפקיד המאמן', /\b(sacked|fired|dismissed|resigns?|steps down|appointed|new coach|new manager|interim)\b|פוטר|התפטר|מונה|מאמן חדש|זמני/i],
+  ['coach', 0.8, 'Coaching change', 'שינוי בתפקיד המאמן', new RegExp(String.raw`\b(sacked|fired|dismissed|resigns?|steps down|appointed|new coach|new manager|interim)\b|${COACH_HE}`, 'i')],
   ['interview', 0.75, 'Interview / quotes', 'ראיון / ציטוטים', /\b(interview|opens up|reveals|admits|speaks out|breaks silence|press conference|q&a|podcast)\b|ראיון|בריאיון|חשף|הודה|שבר שתיקה|מסיבת עיתונאים|entrevista|intervista|entretien|συνέντευξη|röportaj/i],
   ['controversy', 0.75, 'Controversy / discipline', 'סערה / משמעת', /\b(suspended|suspension|banned?|fined?|red card|sent off|investigation|charged|appeal|controvers\w*|row|feud|clash|protest|boycott)\b|הורחק|הושעה|קנס|חקירה|סערה|עימות|מחאה|חרם/i],
-  ['record', 0.65, 'Performance / record', 'הישג / שיא', /\b(record|historic|milestone|career-high|hat-?trick|brace|double-double|triple-double|buzzer-?beater|game-winner|man of the match|player of the match)\b|שיא|היסטורי|שלושער|צמד|דאבל דאבל|טריפל דאבל|מצטיין/i],
+  ['record', 0.65, 'Performance / record', 'הישג / שיא', new RegExp(String.raw`\b(record|historic|milestone|career-high|hat-?trick|brace|double-double|triple-double|buzzer-?beater|game-winner|man of the match|player of the match)\b|${heWords('שיא(?:ו|י|ים|ן|ני)?')}|היסטורי|שלושער|צמד|דאבל דאבל|טריפל דאבל|מצטיין`, 'i')],
 ];
 // The editors' keyword list (config/vocabulary.json, appendices B and C): each family becomes one matcher over the
 // story's headlines, in English, Hebrew and the other languages. Matching a phrase says what kind of story it is,

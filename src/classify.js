@@ -1,5 +1,6 @@
 // Keyword-based tagging: sport, Israeli relevance, Israelis abroad, "breaking" signals.
 import { officialSport } from '../config/official.js';
+import { heWords } from './hebrew.js';
 
 const FOOTBALL = [
   // English
@@ -195,10 +196,13 @@ const BREAKING = [
   'resigns', 'injury', 'injured', 'ruptured', 'torn', 'suspended', 'banned', 'dies', 'died', 'arrested',
   'record', 'champions', 'wins title', 'relegated', 'guilty', 'charges', 'trade', 'traded', 'retire',
   'exclusive', 'final',
-  'רשמי', 'דרמה', 'פוטר', 'פיטורי', 'חתם', 'יחתום', 'נפצע', 'פציעה', 'נפטר', 'שיא', 'אליפות', 'אלופה', 'אלוף',
-  'ירדה ליגה', 'הורשעה', 'בלעדי', 'עסקה', 'טרייד', 'פורש', 'מתפטר', 'הודח', 'גמר',
+  'רשמי', 'דרמה', 'פוטר', 'פיטורי', 'חתם', 'יחתום', 'נפצע', 'פציעה', 'נפטר', 'אליפות', 'אלופה', 'אלוף',
+  'ירדה ליגה', 'הורשעה', 'בלעדי', 'עסקה', 'טרייד', 'פורש', 'מתפטר', 'הודח',
   'oficial', 'ufficiale', 'officiel', 'offiziell', 'lesión', 'fichaje', 'última hora',
 ];
+
+// short words found inside others ("נשיא", "נגמר"): whole words only
+const BREAKING_HE = [heWords('שיא(?:ו|י|ים|ן|ני)?'), heWords('גמר')].map((r) => new RegExp(r));
 
 const lower = (s) => (s || '').toLowerCase();
 const hits = (text, list) => list.reduce((n, k) => (text.includes(k) ? n + 1 : n), 0);
@@ -326,7 +330,7 @@ export function classify(item, source, ctx) {
     sport = ib > ifb ? 'basketball' : 'football';
   }
 
-  const breaking = hits(titleText, BREAKING);
+  const breaking = hits(titleText, BREAKING) + BREAKING_HE.filter((r) => r.test(titleText)).length;
 
   // evidence for the triage (src/triage.js decides the final sport)
   const ev = {

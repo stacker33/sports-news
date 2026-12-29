@@ -4,3 +4,4 @@ private/
 .claude/
 .state-error
 public/data/*.download
+.tg-journal/

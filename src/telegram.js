@@ -27,6 +27,7 @@ export const PER_DAY = 250;
 export const GROUPING = 4;
 const QUIET = [1, 6]; // 01:00–05:59 Israel time: alerts still go out, but silently (no sound / vibration)
 // competitions the editors follow (tag ids from src/entities.js)
+const BRIEF_MIN = 3; // fewer stories than this is no briefing (channel and site alike)
 const BRIEF_HOUR = 6; // the morning editor starts at 6
 
 const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -185,7 +186,7 @@ export function morningBrief(stories, prev, now) {
   if (il.hour < BRIEF_HOUR || il.hour >= 12) return null;
   if (prev?.day === il.day) return prev;
   const ids = briefingTop(stories, now).map((s) => s.id);
-  return ids.length >= 3 ? { day: il.day, at: now, ids } : null;
+  return ids.length >= BRIEF_MIN ? { day: il.day, at: now, ids } : null;
 }
 function briefingText(top, athletes, cards, gameInfo, now, siteUrl) {
   const lines = top.map((s) => `${icon(s, false)} <a href="${esc(s.realLink || s.link)}">${esc(titleHe(s))}</a>`);
@@ -201,14 +202,17 @@ async function send(token, chat, text, preview, silent = false) {
     signal: AbortSignal.timeout(15000),
   });
   const j = await res.json().catch(() => ({}));
-  if (!j.ok) throw new Error(`Telegram ${res.status}: ${j.description || 'error'}`);
+  // rejected: this message itself is the problem (a text Telegram can't read), not the channel, the token or the rate
+  if (!j.ok) throw Object.assign(new Error(`Telegram ${res.status}: ${j.description || 'error'}`), { rejected: res.status === 400 && !CHANNEL_ERROR.test(j.description || '') });
 }
+const CHANNEL_ERROR = /chat not found|not enough rights|have no rights|administrator rights|CHAT_WRITE_FORBIDDEN|PEER_ID_INVALID|upgraded to a supergroup|deactivated|kicked|chat_id is empty/i;
+const MAX_TRIES = 3; // a rejected message is tried in 3 runs, then given up; it never holds back the ones after it
 
 // prev = { sent: { key: at }, hour: [ts…], day, dayCount, briefDay, error }
-export async function telegramPost(stories, { athletes, cards, gameInfo, siteUrl, translate }, prev = {}, now = Date.now()) {
+export async function telegramPost(stories, { athletes, cards, gameInfo, siteUrl, translate, onPost }, prev = {}, now = Date.now()) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chat = process.env.TELEGRAM_CHAT;
-  const st = { sent: { ...(prev.sent || {}) }, hour: (prev.hour || []).filter((t) => now - t < 3600e3), day: prev.day, dayCount: prev.dayCount || 0, briefDay: prev.briefDay, rule: prev.rule, grouping: prev.grouping, lastPost: prev.lastPost || null, error: null };
+  const st = { sent: { ...(prev.sent || {}) }, hour: (prev.hour || []).filter((t) => now - t < 3600e3), day: prev.day, dayCount: prev.dayCount || 0, briefDay: prev.briefDay, rule: prev.rule, grouping: prev.grouping, lastPost: prev.lastPost || null, error: null, events: prev.events, evDay: prev.evDay, evCount: prev.evCount, failed: prev.failed || {} }; // events / failed: carried from the start, so a run that stops early doesn't forget them
   for (const [k, t] of Object.entries(st.sent)) if (now - t > 3 * 864e5) delete st.sent[k];
   st.recent = (prev.recent || []).filter((r) => now - r.at < RECENT_H * 3600e3); // what was posted: fingerprints
   if (!token || !chat) return { tg: { ...st, error: 'no TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT' }, posted: 0 };
@@ -234,9 +238,28 @@ export async function telegramPost(stories, { athletes, cards, gameInfo, siteUrl
   const il = ilParts(now);
   if (st.day !== il.day) Object.assign(st, { day: il.day, dayCount: 0 });
   let posted = 0;
+  st.failed = Object.fromEntries(Object.entries(prev.failed || {}).filter(([, f]) => now - f.at < 864e5));
+  let rejects = 0;
+  // → 'sent' | 'later' (rejected, tried again next run) | 'never' (rejected MAX_TRIES times). Any other error stops the run's posting, as nothing else would go out either
+  const post = async (key, ...message) => {
+    try {
+      await send(token, chat, ...message);
+    } catch (e) {
+      if (!e.rejected || ++rejects > MAX_TRIES) throw e; // several in a row: it isn't the message
+      st.error = String(e.message).slice(0, 200);
+      const n = (st.failed[key]?.n || 0) + 1;
+      st.failed[key] = { n, at: now };
+      return n >= MAX_TRIES ? 'never' : 'later';
+    }
+    delete st.failed[key];
+    st.lastPost = now;
+    posted++;
+    return 'sent';
+  };
   try {
     const wantBrief = il.hour >= BRIEF_HOUR && il.hour < 12 && st.briefDay !== il.day;
     const brief = wantBrief ? briefingTop(stories, now) : [];
+    const briefReady = brief.length >= BRIEF_MIN; // right after a gap there may be nothing yet: wait for a later run instead of posting an empty list
     const keyOf = new Map(stories.map((s) => [s, storyKey(s)]));
     const firstRun = !prev.sent; // don't flood the channel with everything that's already there
     // What goes out: a story the first time it is in the main page's top MAIN_TOP (up to 3 hours old), and a reporter's
@@ -257,11 +280,9 @@ export async function telegramPost(stories, { athletes, cards, gameInfo, siteUrl
       } catch {}
     }
     // ☀️ morning briefing
-    if (wantBrief) {
-      await send(token, chat, briefingText(brief, athletes, cards, gameInfo, now, siteUrl), false);
+    if (briefReady && (await post(`brief|${il.day}`, briefingText(brief, athletes, cards, gameInfo, now, siteUrl), false)) !== 'later') {
       st.briefDay = il.day;
-      st.lastPost = now;
-      posted++;
+      onPost?.(st);
     }
     // 🔔 alerts
     const switching = prev.rule !== 'main-top' || prev.grouping !== GROUPING; // the rule changed, or the grouping did
@@ -279,14 +300,15 @@ export async function telegramPost(stories, { athletes, cards, gameInfo, siteUrl
           st.sent[keyOf.get(s)] = now; // already posted from another outlet: never post it
           continue;
         }
-        await send(token, chat, alertText(s, siteUrl, new Map((athletes || []).map((a) => [a.name, a.name_he || a.name]))), true, silent);
+        const r = await post(keyOf.get(s), alertText(s, siteUrl, new Map((athletes || []).map((a) => [a.name, a.name_he || a.name]))), true, silent);
+        if (r === 'later') continue;
         st.sent[keyOf.get(s)] = now;
+        if (r === 'never') continue;
         st.recent.push({ ...fp, at: now });
         st.hour.push(now);
         st.dayCount++;
-        st.lastPost = now;
-        posted++;
         left--;
+        onPost?.(st);
       }
     }
     // stories that were worth it but didn't fit stay unsent; once older than 90 minutes they're dropped
@@ -298,12 +320,15 @@ export async function telegramPost(stories, { athletes, cards, gameInfo, siteUrl
     const silentEv = il.hour >= QUIET[0] && il.hour < QUIET[1];
     for (const ev of abroadEvents(gameInfo, athletes)) {
       if (st.events[ev.key]) continue;
-      st.events[ev.key] = now;
-      if (evFirst || firstRun || st.evCount >= EVENTS_PER_DAY) continue;
-      await send(token, chat, `${ev.text}\n<a href="${esc(siteUrl)}">רדאר ספורט</a>`, false, silentEv);
-      st.evCount++;
-      st.lastPost = now;
-      posted++;
+      if (evFirst || firstRun || st.evCount >= EVENTS_PER_DAY) {
+        st.events[ev.key] = now;
+        continue;
+      }
+      const r = await post(ev.key, `${ev.text}\n<a href="${esc(siteUrl)}">רדאר ספורט</a>`, false, silentEv);
+      if (r === 'later') continue;
+      st.events[ev.key] = now; // only now: an event that could not go out (Telegram down) is tried again
+      if (r === 'sent') st.evCount++;
+      onPost?.(st);
     }
   } catch (e) {
     st.error = String(e.message).slice(0, 200);
@@ -357,14 +382,32 @@ export async function adminSend(text) {
   return true;
 }
 
-// 📣 Editors' reports → the admin's private chat
-export async function adminReports(reports) {
+// 📣 Editors' reports → the admin's private chat. What could not go out now waits for the next run (kept in the radar's memory,
+// which is not published); a report Telegram itself rejects is given up after 3 runs.
+const REPORTS_PER_RUN = 10;
+const REPORT_KEEP = 3 * 864e5;
+export async function adminReports(reports, queue = [], now = Date.now()) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const admin = process.env.TELEGRAM_ADMIN_CHAT;
-  if (!token || !admin || !reports.length) return 0;
-  for (const r of reports.slice(0, 10)) {
+  const all = [...queue, ...reports].filter((r) => now - (r.at || now) < REPORT_KEEP).slice(-200);
+  if (!token || !admin) return { sent: 0, queue: all };
+  const left = [];
+  let sent = 0;
+  let down = false;
+  for (const r of all) {
+    if (down || sent >= REPORTS_PER_RUN) {
+      left.push(r);
+      continue;
+    }
     const who = r.name ? esc(r.name) : 'עורך';
-    await send(token, admin, `📣 <b>דיווח מ${who}</b>${r.page ? ` <i>(${esc(r.page)})</i>` : ''}\n${esc(r.text)}${r.link ? `\n${esc(r.link)}` : ''}`, false);
+    try {
+      await send(token, admin, `📣 <b>דיווח מ${who}</b>${r.page ? ` <i>(${esc(r.page)})</i>` : ''}\n${esc(r.text)}${r.link ? `\n${esc(r.link)}` : ''}`, false);
+      sent++;
+    } catch (e) {
+      const tries = (r.tries || 0) + 1;
+      if (!e.rejected) down = true; // Telegram is down / slow: the rest wait too
+      if (!e.rejected || tries < MAX_TRIES) left.push(e.rejected ? { ...r, tries } : r);
+    }
   }
-  return Math.min(reports.length, 10);
+  return { sent, queue: left };
 }

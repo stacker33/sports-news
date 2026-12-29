@@ -58,6 +58,8 @@ import { settleClock12 } from './feedtime.js';
 import { recordFailure } from './backoff.js';
 import { pruneMeta } from './metaprune.js';
 import { stageTimer } from './timing.js';
+import { linkKey, linkIndex, sharedLinks, sameArticle, carryOver } from './articlelink.js';
+import { readJournal, writeJournal, clearJournal } from './tgjournal.js';
 import { loadStateStrict, stateAgeNote, survivorDiagnostic, StateError } from './statecheck.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -69,15 +71,7 @@ const MAX_STORIES = 1200;
 const WATCH_BUDGET = 6; // watchlist / discovery queries per run (src/watchlist.js)
 
 
-const itemId = (link, title) => {
-  let key = link;
-  try {
-    const u = new URL(link);
-    for (const p of [...u.searchParams.keys()]) if (/^(utm_|ref$|at_|cmpid|ito$|xtor)/i.test(p)) u.searchParams.delete(p);
-    key = u.toString();
-  } catch {}
-  return createHash('sha1').update(key + '|' + title).digest('hex').slice(0, 16);
-};
+const itemId = (link, title) => createHash('sha1').update(linkKey(link) + '|' + title).digest('hex').slice(0, 16);
 
 async function readJson(path, fallback) {
   try {
@@ -105,6 +99,13 @@ export async function collect({ log = console.log, force = false } = {}) {
   // Required: a missing, cut-off or invalid state stops the run here, before any collection, notification, state
   // write or publication (src/statecheck.js). It never silently becomes an empty state.
   const state = await loadStateStrict(statePath);
+  // the last run stopped after posting to the channel: go on from what it posted (src/tgjournal.js)
+  const journal = process.env.TG_JOURNAL || join(ROOT, '.tg-journal', 'tg.json');
+  const journaled = readJournal(journal, state.savedAt);
+  if (journaled) {
+    state.tg = journaled;
+    log('[telegram] the previous run stopped before saving: continuing from what it had posted');
+  }
   const ageNote = stateAgeNote(state);
   if (ageNote) log(ageNote);
   const baseline = state.items.map((i) => ({ id: i.id, published: i.published })); // for the survivor diagnostic
@@ -186,6 +187,9 @@ export async function collect({ log = console.log, force = false } = {}) {
   let fresh = 0;
   const dropped = Object.fromEntries(Object.entries(state.dropped || {}).filter(([, until]) => until > now));
 
+  const byLink = linkIndex(known.values());
+  let edited = 0;
+
   results.forEach((r, idx) => {
     const src = due[idx];
     if (!r.ok) {
@@ -198,7 +202,8 @@ export async function collect({ log = console.log, force = false } = {}) {
     const staleRead = firstRead || !meta[src.id]?.lastOk || (now - meta[src.id].lastOk > 3 * 3600000);
     meta[src.id] = { last: now, ok: true, okOnce: true, count: r.value.length, lastOk: now, failStreak: 0 };
 
-    for (const raw of r.value) {
+    const shared = sharedLinks(r.value);
+    for (let raw of r.value) {
       // Skip navigation junk (e.g. 'News / EuroLeague / Leagues') and tiny titles
       if (raw.title.length < 12 || raw.title.split(' / ').length > 2) continue;
       // betting / odds / live-score / streaming / static profile pages (any language) are not news
@@ -210,9 +215,16 @@ export async function collect({ log = console.log, force = false } = {}) {
       const uTs = urlDate(raw.link);
       if (uTs != null && now - uTs > 14 * 86400000) { reject(raw, src, 'stale-archive'); continue; }
 
-      const id = itemId(raw.link, raw.title);
+      let id = itemId(raw.link, raw.title);
       if (dropped[id] > now) continue; // trimmed from the memory earlier (src/trim.js)
-      const prev = known.get(id);
+      let prev = known.get(id);
+      // the same article under another headline (src/articlelink.js)
+      const same = prev ? null : sameArticle(raw, src, { index: byLink, known, shared, now });
+      if (same) {
+        prev = same.old;
+        if (same.keep) [raw, id] = [{ ...raw, title: prev.title }, prev.id];
+      }
+      const owner = !prev || (same && !same.keep) ? src.id : prev.tsrc || prev.sourceId; // whose headline it is
       // a feed whose clock loses the PM (src/feedtime.js): only a NEW article of a source already read once is corrected, from the feed's date and
       // the run's time; an article seen before keeps the time it was given then. The feed's own date is kept on the article.
       let feedPublished = null;
@@ -252,6 +264,8 @@ export async function collect({ log = console.log, force = false } = {}) {
         published,
         dateUnknown,
         seen: prev?.seen ?? now, // when we first collected it
+        tsrc: owner,
+        tat: owner === src.id ? now : prev?.tat || 0, // when that source last listed it
         ...(feedPublished != null ? { feedPublished } : {}), // the feed's own date, when the time above is a correction (feeds that lose the PM)
         sport: tags.sport,
         israel: tags.israel,
@@ -267,7 +281,14 @@ export async function collect({ log = console.log, force = false } = {}) {
         video: raw.video || null, // YouTube: 'press' | 'highlights'
       };
       if (!prev) fresh++;
+      if (same && !same.keep) {
+        known.delete(prev.id);
+        carryOver(prev.id, id, { storyIds: state.storyIds, sent: state.tg?.sent });
+        edited++;
+      }
       known.set(id, item);
+      if (byLink.has(linkKey(item.link))) byLink.get(linkKey(item.link)).add(id);
+      else for (const [k, ids] of linkIndex([item])) byLink.set(k, ids);
     }
   });
 
@@ -613,7 +634,7 @@ export async function collect({ log = console.log, force = false } = {}) {
   // one line every run (also with 0 requests and nothing paused); if aiSummaries itself threw there are no counters, and the line says so
   log(aiStats ? `[ai] ${aiStats.requests} requests (${aiStats.failed} failed) in ${aiStats.ms} ms, failed ones ${aiStats.failedMs} ms${aiStats.paused.length ? ` · paused after repeated 5xx/timeouts: ${aiStats.paused.join(', ')}` : ''}` : `[ai] no counters: the AI step failed (${String(ai.error || 'unknown').slice(0, 120)})`);
   // Telegram channel: morning briefing + alerts (only when the bot token and channel are configured)
-  const { tg, posted: tgPosted } = await telegramPost(core, { athletes, cards: cards.cards || {}, gameInfo: gameInfo.games || {}, siteUrl: 'https://stacker33.github.io/sports-news/', translate: (texts) => translateTexts(texts, 'auto', 'he') }, state.tg, now).catch((e) => ({ tg: { ...(state.tg || {}), error: String(e.message) }, posted: 0 }));
+  const { tg, posted: tgPosted } = await telegramPost(core, { athletes, cards: cards.cards || {}, gameInfo: gameInfo.games || {}, siteUrl: 'https://stacker33.github.io/sports-news/', translate: (texts) => translateTexts(texts, 'auto', 'he'), onPost: (tg) => writeJournal(journal, now, tg) }, state.tg, now).catch((e) => ({ tg: { ...(state.tg || {}), error: String(e.message) }, posted: 0 }));
   // stories the channel posted in the last 12 hours stay in the published files (bounded: src/capselect.js telegramPinIds)
   const tgPins = capMode === 'on' ? telegramPinIds(stories, tg.sent, (s) => s._members.map((m) => m.id), now, { core: new Set(core) }) : [];
   // 🔥 trends panel (sports only) + news searches for sports trends we have no story on yet
@@ -763,7 +784,7 @@ export async function collect({ log = console.log, force = false } = {}) {
   // Editors' feedback: 📣 reports → admin's Telegram; 👍/👎 votes → data/votes.json (the pilot's labelled set)
   const { feedback, reports, searches, mails, sourceReqs, athleteReqs, adminMsgs, decisions: srcDecisions, error: channelError } = await loadFeedback(state.feedback, now);
   const userSearch = nextUserSearches(state.userSearch, searches, now); // fetched from the next run on
-  const reportsSent = await adminReports(reports).catch(() => 0);
+  const { sent: reportsSent, queue: reportQueue } = await adminReports(reports, state.reportQueue, now);
   await writeJson(join(DATA, 'votes.json'), votesFile(feedback, now));
   // ✉️ stories editors sent to web@sport5.co.il, from the radar's own mailbox (src/mailer.js)
   const { mail, sent: mailsSent, newError: mailError } = await sendMails(state.mail, mails, now).catch((e) => ({ mail: { ...(state.mail || {}), error: String(e.message) }, sent: 0, newError: null }));
@@ -776,7 +797,7 @@ export async function collect({ log = console.log, force = false } = {}) {
   // ➕ sites editors asked to add: the admin approves each one in Telegram; approved ones are read from the next run
   const { userSources: userSourcesSt } = await processSourceRequests(state.userSources, sourceReqs, { now, known: builtinHosts(SOURCES), decisions: srcDecisions }).catch((e) => ({ userSources: { ...(state.userSources || {}), queue: [...(state.userSources?.queue || []), ...sourceReqs], error: String(e.message) } })); // keep the requests for the next run
   // ✈️ Israelis abroad editors suggested: the admin approves each one; approved ones are tracked from the next run
-  let { userAthletes: userAthletesSt } = await processAthleteRequests(state.userAthletes, athleteReqs, { now, onList: athletes, decisions: srcDecisions }).catch((e) => ({ userAthletes: { ...(state.userAthletes || {}), error: String(e.message) } }));
+  let { userAthletes: userAthletesSt } = await processAthleteRequests(state.userAthletes, athleteReqs, { now, onList: athletes, decisions: srcDecisions }).catch((e) => ({ userAthletes: { ...(state.userAthletes || {}), queue: [...(state.userAthletes?.queue || []), ...athleteReqs], error: String(e.message) } })); // keep the requests for the next run
   // 🛡️ the admin's own signed changes (src/adminops.js): applied after the suggestions above, so "approve" can name a suggestion that arrived in this run
   let adminSeen = state.adminSeen || {};
   try {
@@ -818,13 +839,15 @@ export async function collect({ log = console.log, force = false } = {}) {
     sites: { waiting: count(userSourcesSt.list, 'pending'), approved: count(userSourcesSt.list, 'approved'), queue: (userSourcesSt.queue || []).length, error: userSourcesSt.error || null },
     athletes: { waiting: count(userAthletesSt.list, 'pending'), approved: count(userAthletesSt.list, 'approved'), queue: (userAthletesSt.queue || []).length, error: userAthletesSt.error || null },
     votes: Object.keys(feedback.votes || {}).length,
+    reportsWaiting: reportQueue.length,
   });
-  await writeJson(statePath, { savedAt: now, adminSeen, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, _o, _r, _cc, ...rest }) => rest) });
+  await writeJson(statePath, { savedAt: now, adminSeen, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, reportQueue, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, _o, _r, _cc, ...rest }) => rest) });
+  clearJournal(journal); // saved: the memory now holds what was posted
 
   timer.mark('publish');
   log(timer.line());
   log(
-    `[collect] fetched ${due.length}/${sources.length} sources (${results.filter((r) => !r.ok).length} failed) · ${fresh} new items · ${items.length} items · ${translated} translated · ${summarized} summaries fetched · ${published.length} stories · ${Date.now() - started}ms`
+    `[collect] fetched ${due.length}/${sources.length} sources (${results.filter((r) => !r.ok).length} failed) · ${fresh} new items · ${edited} edited headlines · ${items.length} items · ${translated} translated · ${summarized} summaries fetched · ${published.length} stories · ${Date.now() - started}ms`
   );
   log(
     `   Sport5: +${s5probable} probably covered · Telegram: ${tgPosted} posted · reports forwarded: ${reportsSent}${tg.error ? ` (${tg.error})` : ''} · AI summaries: ${aiDone} new, ${ai.used || 0} requests today${ai.error ? ` (error: ${ai.error})` : ''} · ${Object.keys(corrections.byLink).length} corrected articles (${fixesAdded} new) · sport decided by: ${Object.entries(why).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')}`

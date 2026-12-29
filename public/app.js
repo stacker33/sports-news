@@ -100,6 +100,7 @@ const T = {
     sys: { btn: 'מצב המערכת', title: '🛠️ מצב המערכת', sourcesOk: (ok, all) => `${ok}/${all} מקורות תקינים`, failing: (n) => `⚠️ ${n} מקורות לא עובדים`, ai: 'סיכומי AI', aiOk: (u, cap) => `פעיל · ${u}/${cap} בקשות היום`, aiOff: (e) => `לא פעיל — ${e}. האתר ממשיך עם תרגום רגיל.`, sources: 'מקורות', quiet: 'שקט (אין פריטים)', lastOk: 'הצלחה אחרונה', never: 'מעולם', rejected: 'פריטים שסוננו (24 שעות)', why: { junk: 'כותרת זבל / הימורים / לייב', 'site-title': 'שם אתר במקום כותרת', 'general-feed': 'פיד כללי — לא ספורט', 'no-israel': 'חיפוש ישראלי בלי זווית ישראלית', section: 'מדור שאינו ספורט', 'no-sport': 'אין ראיה לספורט', rival: 'עיתונות יריבה לא קשורה למשחק', user: 'הוסתר על ידי עורך', video: 'תקציר וידאו בלי זווית ישראלית', hidden: 'מוסתר' }, close: 'סגירה', updated: (t) => `עודכן ${t}`, took: (s) => `ריצה אחרונה: ${s} שנ׳` }, s5Tip: 'פורסם בספורט 5 — לחצו לכתבה', s5Probable: '☑️ כנראה בספורט 5', s5ProbTip: 'בספורט 5 יש כתבה מאותו יום על אותו נושא (בניסוח אחר) — לחצו לבדיקה',
     s5Filter: '🔴 רק בלי התאמה בספורט 5', s5FilterTip: 'ידיעות שלא נמצאה להן התאמה בספורט 5. התאמות אפשריות נשארות ומסומנות',
     addSrc: { limit: (n) => `הגעת למגבלה של ${n} אתרים ביום מהמחשב הזה. אפשר להמשיך מחר.`, open: '➕ להוסיף אתר לרדאר', title: '➕ הוספת אתר לרדאר', url: 'כתובת האתר', name: 'שם האתר (לא חובה)', note: 'למה כדאי? (לא חובה)', by: 'שם (לא חובה)', hint: 'מנהל המערכת מאשר כל אתר. אחרי האישור הידיעות שלו מופיעות אצל כל העורכים, תוך כמה דקות.', send: 'שליחה לאישור', cancel: 'ביטול', bad: 'כתבו כתובת אתר מלאה, למשל https://www.marca.com', fail: '⚠️ הבקשה לא נשלחה. נסו שוב בעוד כמה דקות.', sent: '➕ נשלח לאישור. אחרי האישור האתר ייכנס לרדאר אצל כולם', known: '☑️ האתר כבר ברשימה', list: 'אתרים שעורכים ביקשו להוסיף', status: { pending: '⏳ ממתין לאישור', approved: '✅ ברדאר', rejected: '❌ נדחה', removed: '🗑️ הוסר', exists: '☑️ כבר ברדאר', failed: '⚠️ לא נמצאו באתר ידיעות לקריאה' } },
+    sendFail: 'השליחה לא הצליחה, ולא נשלח כלום. אפשר לנסות שוב', sendFailKept: 'השליחה לא הצליחה. מה שכתבת נשאר כאן, אפשר לנסות שוב', bulkFail: (n, all) => `נשלחו ${n} מתוך ${all}, ואז השליחה נכשלה. הרשימה נשארה כאן, אפשר לנסות שוב`, fixQueued: 'התיקון נשמר אצלך, אבל עוד לא נשלח לרדאר. ננסה שוב לבד',
     mailQueued: '✉️ נשלח ל-web@sport5.co.il, יגיע תוך כ-5 דקות', mailFail: 'השליחה לא הצליחה, פותח את תוכנת המייל', mailName: 'איך לחתום על המייל? (שם, לא חובה)',
     report: { btn: 'דיווח: ידיעה שפוספסה, סיווג שגוי או רעיון', title: '📣 דיווח למנהל המערכת', text: 'מה קרה?', textPh: 'למשל: הידיעה על החתימה של X לא הופיעה / ידיעה בכדורגל נכנסה לכדורסל / הייתי רוצה ש…', link: 'קישור (לא חובה)', name: 'שם (לא חובה)', send: 'שליחה', cancel: 'ביטול', sent: '📣 הדיווח נשלח — תודה!', empty: 'כתבו מה קרה' },
     vote: { up: 'שווה סיקור', down: 'לא רלוונטי לנו', count: (u, d) => `👍 ${u} · 👎 ${d} (עורכים)`, whyQ: 'למה?', thanks: 'תודה, נרשם', reasons: { irrelevant: 'לא רלוונטי', covered: 'כבר סוקר', duplicate: 'כפילות', identity: 'זיהוי שגוי (אדם/קבוצה אחרים)' } },
@@ -281,6 +282,7 @@ const T = {
     sys: { btn: 'System status', title: '🛠️ System status', sourcesOk: (ok, all) => `${ok}/${all} sources OK`, failing: (n) => `⚠️ ${n} sources failing`, ai: 'AI summaries', aiOk: (u, cap) => `on · ${u}/${cap} requests today`, aiOff: (e) => `off — ${e}. The site carries on with plain translation.`, sources: 'Sources', quiet: 'quiet (no items)', lastOk: 'last success', never: 'never', rejected: 'Filtered items (24 hours)', why: { junk: 'junk / betting / live title', 'site-title': 'site name instead of a headline', 'general-feed': 'general feed — not sport', 'no-israel': 'Israeli-clubs search, nothing Israeli in it', section: 'non-sport section', 'no-sport': 'no sport evidence', rival: 'opponent press unrelated to the match', user: 'hidden by an editor', video: 'video highlights without an Israeli angle', hidden: 'hidden' }, close: 'Close', updated: (t) => `updated ${t}`, took: (s) => `last run: ${s}s` }, s5Tip: 'Published on Sport5 — click for the article', s5Probable: '☑️ Probably on Sport5', s5ProbTip: 'Sport5 has a same-day article on this (worded differently) — click to check',
     s5Filter: '🔴 No Sport5 match only', s5FilterTip: 'Stories with no Sport5 match found. Possible matches stay, marked',
     addSrc: { limit: (n) => `You've reached the limit of ${n} sites a day from this device. You can continue tomorrow.`, open: '➕ Add a site to the radar', title: '➕ Add a site to the radar', url: 'Site address', name: 'Site name (optional)', note: 'Why? (optional)', by: 'Name (optional)', hint: 'The admin approves every site. Once approved, its stories show for every editor within minutes.', send: 'Send for approval', cancel: 'Cancel', bad: 'Enter a full site address, e.g. https://www.marca.com', fail: "⚠️ The request wasn't sent. Try again in a few minutes.", sent: '➕ Sent for approval. Once approved the site joins the radar for everyone', known: '☑️ This site is already on the list', list: 'Sites editors asked to add', status: { pending: '⏳ waiting for approval', approved: '✅ in the radar', rejected: '❌ rejected', removed: '🗑️ removed', exists: '☑️ already in the radar', failed: '⚠️ no readable stories found' } },
+    sendFail: "Couldn't send, nothing went out. You can try again", sendFailKept: "Couldn't send. Your text is still here, you can try again", bulkFail: (n, all) => `${n} of ${all} sent, then sending failed. The list is still here, you can try again`, fixQueued: 'The correction is saved here but has not reached the radar yet. It will be sent again by itself',
     mailQueued: '✉️ Sent to web@sport5.co.il, arrives within about 5 minutes', mailFail: "Couldn't send, opening your mail program", mailName: 'How to sign the mail? (name, optional)',
     report: { btn: 'Report a missed story, a wrong label or an idea', title: '📣 Report to the admin', text: 'What happened?', textPh: "e.g. the X signing story didn't show up / a football story landed in basketball / I'd like…", link: 'Link (optional)', name: 'Name (optional)', send: 'Send', cancel: 'Cancel', sent: '📣 Report sent — thank you!', empty: 'Please describe what happened' },
     vote: { up: 'Worth covering', down: 'Not relevant to us', count: (u, d) => `👍 ${u} · 👎 ${d} (editors)`, whyQ: 'Why?', thanks: 'Thanks, noted', reasons: { irrelevant: 'Not relevant', covered: 'Already covered', duplicate: 'Duplicate', identity: 'Wrong person / team' } },
@@ -545,34 +547,56 @@ function applyFixes(stories) {
 function sendFix(s, change) {
   // full correction for this story (earlier choices + this one), so the collector can simply take the latest
   const prev = fixes.find((f) => f.id === s.id) || {};
-  const fix = { ...prev, id: s.id, links: s.sources.map((x) => x.link).slice(0, 15), ...change, device: deviceId, t: Date.now() };
+  const fix = { ...prev, id: s.id, links: s.sources.map((x) => x.link).slice(0, 15), ...change, device: deviceId, t: Date.now(), title: s.title.slice(0, 140), unsent: true };
   fixes = [...fixes.filter((f) => f.id !== s.id), fix];
   store.set('fixes', fixes);
-  fetch(FIX_TOPIC, { method: 'POST', body: JSON.stringify({ v: 1, ...fix, title: s.title.slice(0, 140) }) }).catch(() => {});
+  return postFix(fix);
 }
-function toast(text) {
+// → true when the inbox took it. Until then the correction is marked "unsent" and tried again every few minutes (resendFixes)
+async function postFix(fix) {
+  const { unsent, ...body } = fix;
+  const res = await fetch(FIX_TOPIC, { method: 'POST', body: JSON.stringify({ v: 1, ...body }) }).catch(() => null);
+  if (!res?.ok) return false;
+  delete fix.unsent;
+  store.set('fixes', fixes);
+  return true;
+}
+async function resendFixes() {
+  for (const f of fixes.filter((x) => x.unsent)) if (!(await postFix(f))) return;
+}
+// bad: something failed (a warning sign, stays longer); otherwise a ✓
+function toast(text, bad = false) {
   const el = document.createElement('div');
-  el.className = 'toast';
+  el.className = bad ? 'toast bad' : 'toast';
+  if (bad) el.setAttribute('role', 'alert');
   el.textContent = text;
-  if (V2) el.insertAdjacentHTML('afterbegin', `<span class="t-ok">${icon('check', 16)}</span>`);
+  if (V2) el.insertAdjacentHTML('afterbegin', `<span class="${bad ? 't-bad' : 't-ok'}">${icon(bad ? 'alert' : 'check', 16)}</span>`);
   document.body.append(el);
-  setTimeout(() => el.remove(), 3500);
+  setTimeout(() => el.remove(), bad ? 6000 : 3500);
 }
 
 // ---------- my topics ----------
 // A saved topic = words (any language) and/or tags (teams, players, competitions) + optional filters (sport, Israeli /
 // world, sites, time). Matching looks at every headline in the story, the translations, the summaries and the tags,
 // so a Hebrew word also finds the Greek or Spanish articles. Saved on this device.
+// Whole words, as in the search box (wordHit): "מסי" finds "למסי", not "מסיים" or "נסיעות". A phrase must appear in order.
 let topics = store.get('topics', []);
 const saveTopics = () => store.set('topics', topics);
 const TOPIC_HOURS = [1, 6, 24, 48];
 const textCache = new WeakMap();
-function storyText(s) {
+function storyTexts(s) {
   if (!textCache.has(s)) {
     textCache.set(s, [s.title, s.t?.he?.title, s.t?.en?.title, s.ai?.he?.title, s.ai?.he?.sum, s.ai?.en?.sum, s.sum?.text, s.sum?.he, s.sum?.en, ...s.sources.map((x) => x.title), ...(s.tags || []).flatMap((g) => [g.he, g.en])]
-      .filter(Boolean).join(' \n ').toLowerCase());
+      .filter(Boolean).map(words));
   }
   return textCache.get(s);
+}
+const NO_SPACES = /[\u0600-\u06ff\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/; // scripts written without spaces / with attached words: a part of a word counts
+function inStory(s, phrase) {
+  const q = words(phrase);
+  if (!q.length) return false;
+  const hit = (w, x) => (NO_SPACES.test(x) ? w.includes(x) : wordHit(w, x));
+  return storyTexts(s).some((text) => text.some((_, i) => i + q.length <= text.length && q.every((x, j) => hit(text[i + j], x))));
 }
 function matchTopic(s, tp) {
   // time: any new publication in the story (default) or only stories that started in the window
@@ -582,11 +606,10 @@ function matchTopic(s, tp) {
   if (tp.scope === 'il' && !s.israel && !s.abroad) return false;
   if (tp.scope === 'world' && s.israel) return false;
   if (tp.sites.length && !s.sources.some((x) => tp.sites.some((site) => x.name.toLowerCase().includes(site)))) return false;
-  const text = storyText(s);
-  if ((tp.exclude || []).some((w) => text.includes(w))) return false; // an excluded word always wins
-  if ((tp.must || []).some((w) => !text.includes(w))) return false; // every must-include word
+  if ((tp.exclude || []).some((w) => inStory(s, w))) return false; // an excluded word always wins
+  if ((tp.must || []).some((w) => !inStory(s, w))) return false; // every must-include word
   if (!tp.words.length && !tp.tags.length) return true;
-  return tp.words.some((w) => text.includes(w)) || tp.tags.some((id) => s.tags?.some((g) => g.id === id));
+  return tp.words.some((w) => inStory(s, w)) || tp.tags.some((id) => s.tags?.some((g) => g.id === id));
 }
 const topicStories = (tp) => (storiesFor()).filter((s) => matchTopic(s, tp));
 // an open topic filters only the "my topics" tab; the other tabs are never filtered by it
@@ -1652,7 +1675,11 @@ function syncTopicSearches() {
   for (const tp of topics) {
     const q = topicQuery(tp);
     if (!q || (tp.searchQ === q && Date.now() - (tp.searchSent || 0) < 864e5)) continue;
-    sendFeedback({ type: 'search', q, topic: true });
+    sendFeedback({ type: 'search', q, topic: true }).then((res) => {
+      if (res?.ok) return;
+      tp.searchSent = 0; // not received: asked again within the hour
+      saveTopics();
+    });
     Object.assign(tp, { searchQ: q, searchSent: Date.now() });
     delete tp.searchUntil;
     changed = true;
@@ -1706,10 +1733,10 @@ function webHtml() {
     .join('')}</ul></section>`;
 }
 const webText = (x) => `${x.he || x.title}${x.he ? `\n(${x.title})` : ''}\n\n${t().web.source}: ${x.source || ''} | ${x.link}`;
-$('list').addEventListener('click', (e) => {
+$('list').addEventListener('click', async (e) => {
   if (e.target.closest('#webFollow')) {
     const q = state.q.trim();
-    sendFeedback({ type: 'search', q: q.slice(0, 80) });
+    if (!(await sendFeedback({ type: 'search', q: q.slice(0, 80) }))?.ok) return toast(t().sendFail, true);
     const f = store.get('followed', {});
     f[q.toLowerCase()] = Date.now();
     for (const [k, at] of Object.entries(f)) if (Date.now() - at > 6 * 3600e3) delete f[k];
@@ -2021,15 +2048,42 @@ function tickTimes() {
   document.querySelectorAll('time[data-ts]').forEach((el) => (el.textContent = ago(Number(el.dataset.ts))));
 }
 
+// The list is drawn again whenever new data arrives (about every 5 minutes). What the editor has open stays open: the summary, the
+// sources, the ⋯ row, the correction menu, the "why not?" row, and the card chosen with the keyboard.
+const OPEN_BOXES = [['.srcs', '.src-more'], ['.fix-menu', '.fix-btn'], ['.sum-btn + *', '.sum-btn'], ['.tr-btn + *', '.tr-btn']]; // [the box, its button]
+function redrawKeepingOpen(draw) {
+  const open = [...document.querySelectorAll('#list .card[data-id]')].map((c) => ({
+    id: c.dataset.id,
+    details: !!c.querySelector('details[open]'),
+    sum: c.classList.contains('open'),
+    more: !!c.querySelector('.acts.more-open'),
+    boxes: OPEN_BOXES.map(([box]) => { const b = c.querySelector(box); return !!b && !b.hidden; }),
+    why: c.querySelector('.vote-why'),
+    k: c === kCard,
+  })).filter((o) => o.details || o.sum || o.more || o.why || o.k || o.boxes.includes(true));
+  draw();
+  for (const o of open) {
+    const c = document.querySelector(`#list .card[data-id="${CSS.escape(o.id)}"]`);
+    if (!c) continue;
+    if (o.details) c.querySelector('details')?.setAttribute('open', '');
+    if (o.sum) toggleSum(c, true);
+    if (o.more) { c.querySelector('.acts')?.classList.add('more-open'); c.querySelector('.more-btn')?.setAttribute('aria-expanded', 'true'); }
+    OPEN_BOXES.forEach(([box, btn], i) => {
+      const b = o.boxes[i] && c.querySelector(box);
+      if (b) { b.hidden = false; c.querySelector(btn)?.setAttribute('aria-expanded', 'true'); }
+    });
+    if (o.why && !c.querySelector('.vote-why')) (c.querySelector('.c-main') || c).appendChild(o.why);
+    if (o.k) { kCard = c; c.classList.add('kfocus'); }
+  }
+}
+
 function applyData(data, freshIds) {
-  const open = new Set([...document.querySelectorAll('#list .card details[open]')].map((d) => d.closest('.card').dataset.id));
   state.data = data;
   data.stories.forEach((s) => state.seen.add(s.id));
   state.pending = null;
   renderChrome();
   renderStatus();
-  renderList(freshIds);
-  open.forEach((id) => document.querySelector(`#list .card[data-id="${CSS.escape(id)}"] details`)?.setAttribute('open', ''));
+  redrawKeepingOpen(() => renderList(freshIds));
   renderJustIn(freshIds);
   renderTrends();
 }
@@ -2179,20 +2233,19 @@ async function adminDisconnect() { try { await adminStore('readwrite', (s) => s.
 // connected = this device's key is the one the collector was given
 const adminOn = () => !!admin.pair && !!state.health?.adminKeyId && admin.id === state.health.adminKeyId;
 // ops: [{ op: 'add' | 'move' | 'remove' | 'approve' | 'reject' | 'undo', ... }], sent in signed messages of up to 4 (the channel carries about 4 KB a message)
+// → true when every message was received
 async function adminSend(ops) {
-  let sent = 0;
   for (let i = 0; i < ops.length; i += 4) {
     const body = JSON.stringify({ v: 1, ts: Date.now(), nonce: hex(crypto.getRandomValues(new Uint8Array(12))), ops: ops.slice(i, i + 4) });
     const sig = b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, admin.pair.privateKey, new TextEncoder().encode(body)), true);
-    await sendFeedback({ type: 'admin', body, sig });
-    sent++;
+    if (!(await sendFeedback({ type: 'admin', body, sig }))?.ok) return false;
   }
-  return sent;
+  return true;
 }
 // a suggestion message ({ type: 'athlete', kind, … }) as an admin operation
 const adminOp = (m) => ({ op: m.kind === 'move' ? 'move' : m.kind === 'remove' ? 'remove' : 'add', name: m.name, name_he: m.name_he || '', team: m.team || '', team_he: m.team_he || '', country: m.country, sport: m.sport, role: m.role });
 // one place decides: admin mode → applied by the collector from the signature; otherwise a suggestion the admin approves
-const sendAth = (m) => (adminOn() ? adminSend([adminOp(m)]) : sendFeedback(m));
+const sendAth = async (m) => (adminOn() ? adminSend([adminOp(m)]) : !!(await sendFeedback(m))?.ok); // → received?
 const listPending = () => (state.health?.athleteRequests || []).filter((r) => r.status === 'pending').length;
 
 function parseBulk(text, defaults) {
@@ -2429,8 +2482,14 @@ $('listBody').addEventListener('click', async (e) => {
     const by = (ed.by ?? store.get('editorName', '')).trim().slice(0, 30);
     if (by) store.set('editorName', by);
     e.target.disabled = true;
+    const ok = await sendAth({ type: 'athlete', kind: ed.kind, name: ed.name, name_he: ed.name_he || '', team: (ed.team || '').trim().slice(0, 60), team_he: (ed.team_he || '').trim().slice(0, 60), country: ed.country, note: (ed.note || '').trim().slice(0, 200), by });
+    if (!ok) {
+      e.target.disabled = false;
+      $('editMsg').textContent = t().sendFailKept;
+      $('editMsg').hidden = false;
+      return;
+    }
     countSent('athlete');
-    await sendAth({ type: 'athlete', kind: ed.kind, name: ed.name, name_he: ed.name_he || '', team: (ed.team || '').trim().slice(0, 60), team_he: (ed.team_he || '').trim().slice(0, 60), country: ed.country, note: (ed.note || '').trim().slice(0, 200), by });
     editor.edit = null;
     renderListEditor();
     toast(adminOn() ? L.adminSent(1) : L.editSent);
@@ -2468,8 +2527,14 @@ $('listBody').addEventListener('click', async (e) => {
       return;
     }
     e.target.disabled = true;
+    const ok = await sendAth({ type: 'athlete', name: name.slice(0, 60), name_he: (p.name_he || '').trim().slice(0, 60), team: team.slice(0, 60), team_he: (p.team_he || '').trim().slice(0, 60), country: p.country, sport: p.sport, role: p.role, note: (p.note || '').trim().slice(0, 200), by });
+    if (!ok) {
+      e.target.disabled = false;
+      $('propMsg').textContent = t().sendFailKept;
+      $('propMsg').hidden = false;
+      return;
+    }
     countSent('athlete');
-    await sendAth({ type: 'athlete', name: name.slice(0, 60), name_he: (p.name_he || '').trim().slice(0, 60), team: team.slice(0, 60), team_he: (p.team_he || '').trim().slice(0, 60), country: p.country, sport: p.sport, role: p.role, note: (p.note || '').trim().slice(0, 200), by });
     editor.prop = {};
     editor.propOpen = false;
     renderListEditor();
@@ -2490,8 +2555,11 @@ $('listBody').addEventListener('click', async (e) => {
     renderListEditor();
   } else if (e.target.dataset.adm) {
     e.target.disabled = true;
-    await adminSend([{ op: e.target.dataset.adm, id: e.target.dataset.id }]);
-    toast(L.adminSent(1));
+    if (await adminSend([{ op: e.target.dataset.adm, id: e.target.dataset.id }])) toast(L.adminSent(1));
+    else {
+      e.target.disabled = false;
+      toast(t().sendFail, true);
+    }
   } else if (e.target.id === 'bulkSend') {
     const b = { country: 'england', sport: 'football', ...(editor.bulk || {}) };
     const { rows, bad } = parseBulk(b.text || '', { country: b.country, sport: b.sport, role: 'player' });
@@ -2502,13 +2570,20 @@ $('listBody').addEventListener('click', async (e) => {
     e.target.disabled = true;
     let n = 0;
     if (adminOn()) {
-      if (fresh.length) await adminSend(fresh.map((r) => adminOp({ ...r, kind: 'add' })));
+      if (fresh.length && !(await adminSend(fresh.map((r) => adminOp({ ...r, kind: 'add' }))))) {
+        e.target.disabled = false;
+        return msg(t().sendFailKept);
+      }
       n = fresh.length;
     } else {
       for (const r of fresh) {
         if (overLimit('athlete')) { toast(L.propLimit(DAILY_LIMIT.athlete)); break; }
+        const res = await sendFeedback({ type: 'athlete', ...r, note: '', by: (store.get('editorName', '') || '').slice(0, 30) });
+        if (!res?.ok) { // the ones already received are recognised if the list is sent again
+          e.target.disabled = false;
+          return msg(t().bulkFail(n, fresh.length));
+        }
         countSent('athlete');
-        await sendFeedback({ type: 'athlete', ...r, note: '', by: (store.get('editorName', '') || '').slice(0, 30) });
         n++;
       }
     }
@@ -2669,7 +2744,7 @@ $('list').addEventListener('click', (e) => {
     window.scrollTo({ top: 0 });
   }
 });
-$('list').addEventListener('click', (e) => {
+$('list').addEventListener('click', async (e) => {
   const btn = e.target.closest('.fix-btn');
   if (btn) {
     const menu = btn.closest('.card').querySelector('.fix-menu');
@@ -2682,11 +2757,13 @@ $('list').addEventListener('click', (e) => {
   const s = storiesFor().find((x) => x.id === opt.closest('.card').dataset.id);
   if (!s) return;
   const v = opt.dataset.fix;
-  sendFix(s, v === 'hide' ? { hide: true } : v === 'il' ? { israel: true } : v === 'notIl' ? { israel: false } : { sport: v });
+  const sending = sendFix(s, v === 'hide' ? { hide: true } : v === 'il' ? { israel: true } : v === 'notIl' ? { israel: false } : { sport: v });
   state.data.stories = applyFixes(state.data.stories);
-  toast(t().fix.thanks);
   renderChrome();
-  renderList();
+  redrawKeepingOpen(() => renderList());
+  document.querySelector(`#list .card[data-id="${CSS.escape(s.id)}"] .fix-menu`)?.setAttribute('hidden', '');
+  const ok = await sending;
+  toast(ok ? t().fix.thanks : t().fixQueued, !ok);
 });
 // ---------- 📣 reports + 👍/👎 votes (the pilot's feedback) ----------
 // Both go to a public topic on our inbox (worker/inbox-worker.js); the collector forwards reports to the admin's private Telegram and adds the
@@ -2702,23 +2779,28 @@ async function loadVotes() {
     if (res.ok) voteCounts = (await res.json()).stories || {};
   } catch {}
 }
+// → the inbox's answer, or undefined when it can't be reached. Say "sent" only when it is .ok
 function sendFeedback(msg) {
   return fetch(FEEDBACK_TOPIC, { method: 'POST', body: JSON.stringify({ v: 1, device: deviceId, ...msg }) }).catch(() => {});
 }
-$('list').addEventListener('click', (e) => {
+$('list').addEventListener('click', async (e) => {
   const btn = e.target.closest('.vote-btn');
   if (!btn) return;
   const card = btn.closest('.card');
   const s = storiesFor().find((x) => x.id === card.dataset.id);
   if (!s) return;
   const v = Number(btn.dataset.vote);
-  const next = myVotes[s.id] === v ? 0 : v; // click again to withdraw
-  if (next) myVotes[s.id] = next;
-  else delete myVotes[s.id];
-  store.set('votes', myVotes);
-  card.querySelectorAll('.vote-btn').forEach((b) => b.classList.toggle('on', Number(b.dataset.vote) === next));
+  const before = myVotes[s.id] || 0;
+  const next = before === v ? 0 : v; // click again to withdraw
+  const show = (n) => {
+    if (n) myVotes[s.id] = n;
+    else delete myVotes[s.id];
+    store.set('votes', myVotes);
+    document.querySelectorAll(`#list .card[data-id="${CSS.escape(s.id)}"] .vote-btn`).forEach((b) => b.classList.toggle('on', Number(b.dataset.vote) === n));
+  };
+  show(next);
   const s5 = !s.s5 ? 'none' : s.s5.where === 'channel' ? 'channel' : s.s5.probable ? 'probable' : 'site';
-  sendFeedback({ type: 'vote', id: s.id, vote: next, title: (s.ai?.he?.title || s.title).slice(0, 200), sport: s.sport, israel: !!s.israel, s5, link: s.link });
+  const sending = sendFeedback({ type: 'vote', id: s.id, vote: next, title: (s.ai?.he?.title || s.title).slice(0, 200), sport: s.sport, israel: !!s.israel, s5, link: s.link });
   // a 👎 asks why (optional, one tap): the reasons feed the radar's evaluation
   card.querySelector('.vote-why')?.remove();
   if (next === -1) {
@@ -2728,16 +2810,22 @@ $('list').addEventListener('click', (e) => {
     row.innerHTML = `<span>${esc(L.whyQ)}</span>${Object.entries(L.reasons).map(([k, v]) => `<button type="button" data-why="${k}">${esc(v)}</button>`).join('')}`;
     (card.querySelector('.c-main') || card).appendChild(row);
   }
+  if ((await sending)?.ok || (myVotes[s.id] || 0) !== next) return;
+  show(before); // not received: the button goes back
+  document.querySelector(`#list .card[data-id="${CSS.escape(s.id)}"] .vote-why`)?.remove();
+  toast(t().sendFail, true);
 });
-$('list').addEventListener('click', (e) => {
+$('list').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-why]');
   if (!b) return;
   const card = b.closest('.card');
   const s = storiesFor().find((x) => x.id === card?.dataset.id);
   if (!s || myVotes[s.id] !== -1) return;
   const s5 = !s.s5 ? 'none' : s.s5.where === 'channel' ? 'channel' : s.s5.probable ? 'probable' : 'site';
-  sendFeedback({ type: 'vote', id: s.id, vote: -1, reason: b.dataset.why, title: (s.ai?.he?.title || s.title).slice(0, 200), sport: s.sport, israel: !!s.israel, s5, link: s.link });
-  b.closest('.vote-why').innerHTML = `<span>${esc(t().vote.thanks)}</span>`;
+  const res = await sendFeedback({ type: 'vote', id: s.id, vote: -1, reason: b.dataset.why, title: (s.ai?.he?.title || s.title).slice(0, 200), sport: s.sport, israel: !!s.israel, s5, link: s.link });
+  if (!res?.ok) return toast(t().sendFail, true);
+  const row = b.closest('.vote-why');
+  if (row) row.innerHTML = `<span>${esc(t().vote.thanks)}</span>`;
 });
 function openReport() {
   const L = t().report;
@@ -2840,7 +2928,14 @@ $('reportForm').addEventListener('click', async (e) => {
   }
   const name = $('rpName').value.trim().slice(0, 30);
   if (name) store.set('editorName', name);
-  await sendFeedback({ type: 'report', text: text.slice(0, 1000), link: $('rpLink').value.trim().slice(0, 600), name, page: activeTopic() ? 'topic' : state.tab });
+  e.target.disabled = true;
+  const res = await sendFeedback({ type: 'report', text: text.slice(0, 1000), link: $('rpLink').value.trim().slice(0, 600), name, page: activeTopic() ? 'topic' : state.tab });
+  if (!res?.ok) {
+    e.target.disabled = false;
+    $('rpMsg').textContent = t().sendFailKept;
+    $('rpMsg').hidden = false;
+    return;
+  }
   $('reportDialog').close();
   toast(t().report.sent);
 });
@@ -2948,13 +3043,20 @@ async function toggleClaim(s) {
   }
   const msg = c ? { v: 1, type: 'unclaim', id: c.id || s.id } : { v: 1, type: 'claim', id: s.id, name, device: deviceId, links: s.sources.map((x) => x.link).slice(0, 15) };
   // show it at once, then share it
+  const before = c && claims.get(msg.id);
   if (c) claims.delete(msg.id);
   else claims.set(s.id, { id: s.id, name, device: deviceId, links: msg.links, t: Date.now() });
   paintClaims();
-  if (!c) toast(`${t().claimMine} · ${t().claimUndo}`);
-  try {
-    await fetch(CLAIM_TOPIC, { method: 'POST', body: JSON.stringify(msg) });
-  } catch {}
+  const res = await fetch(CLAIM_TOPIC, { method: 'POST', body: JSON.stringify(msg) }).catch(() => null);
+  if (res?.ok) {
+    if (!c) toast(`${t().claimMine} · ${t().claimUndo}`);
+    return;
+  }
+  // the other editors can't see it: take it back and say so
+  if (c) claims.set(msg.id, before);
+  else claims.delete(s.id);
+  paintClaims();
+  toast(t().sendFail, true);
 }
 $('list').addEventListener('click', (e) => {
   const btn = e.target.closest('.claim-btn');
@@ -3035,7 +3137,7 @@ async function sendMail(title, text) {
   const res = await sendFeedback({ type: 'mail', title: title.slice(0, 200), text: body, name });
   if (res?.ok) toast(t().mailQueued);
   else {
-    toast(t().mailFail);
+    toast(t().mailFail, true);
     mailto(title, text);
   }
 }
@@ -3045,7 +3147,7 @@ async function copyText(text, ok) {
     await navigator.clipboard.writeText(text);
     toast(ok);
   } catch {
-    toast(t().copyFail);
+    toast(t().copyFail, true);
   }
 }
 $('list').addEventListener('click', (e) => {
@@ -3349,7 +3451,9 @@ $('topicForm').addEventListener('click', (e) => {
   setInterval(loadClaims, 60 * 1000);
   loadHealth();
   setInterval(loadHealth, 5 * 60 * 1000);
-  loadVotes().then(() => renderList());
+  loadVotes().then(() => redrawKeepingOpen(() => renderList()));
+  resendFixes();
+  setInterval(resendFixes, 3 * 60 * 1000);
   setInterval(loadVotes, 5 * 60 * 1000);
   setInterval(loadAthletes, 10 * 60 * 1000);
   const isLocalHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(location.hostname);

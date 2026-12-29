@@ -1,6 +1,6 @@
 // Editors' feedback during the pilot, through a public topic on our inbox (worker/inbox-worker.js) (the same no-account mechanism as corrections):
 //   - 📣 reports ("this story was missed / is in the wrong place / wrong label") → forwarded to the admin's private
-//     Telegram chat (the text is not kept in the public state)
+//     Telegram chat (a report that could not be sent yet waits in the radar's memory, which is not published)
 //   - 👍 / 👎 votes per story ("worth covering" / "not relevant to us") → aggregated in data/votes.json: the labelled
 //     set for measuring the radar (which top stories editors find useful) and, later, for ranking
 // Limits per device per day keep a flood from taking over.

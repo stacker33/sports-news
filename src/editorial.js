@@ -2,6 +2,7 @@
 //   up:   the competitions they follow, transfers and reporters' scoops
 //   down: betting / how-to-watch / live blogs / predictions — real stories, but rarely what an editor writes
 //   other sports (NFL, MLB, NHL, tennis, cycling…): only big events
+import { COACH_HE } from './hebrew.js';
 
 // competitions the world desk follows (tag ids from src/entities.js) — the Telegram channel's "major"
 export const MAJOR = new Set(['c-ucl', 'c-uel', 'c-epl', 'c-laliga', 'c-seriea', 'c-bundes', 'c-ligue1', 'c-nba', 'c-euroleague', 'c-wc', 'c-unl']);
@@ -9,7 +10,7 @@ export const MAJOR = new Set(['c-ucl', 'c-uel', 'c-epl', 'c-laliga', 'c-seriea',
 const EDITOR_COMPS = new Set([...MAJOR, 'c-uecl', 'c-ligat', 'c-winner', 'c-statecup', 'c-eurocup']);
 
 // a reporter's own post (Romano, Shams, Ornstein…) about a signing / injury / official news
-const SCOOP = /here we go|official|confirmed|agreed|agreement|deal (done|agreed)|signs|signed|completes?|medical|exclusive|breaking|ruled out|injur|sacked|fired|appointed|traded|trade|waived|extension|רשמי|חתם|סוכם|הסכם|בלעדי|נפצע|פוטר|מונה/i;
+const SCOOP = new RegExp(String.raw`here we go|official|confirmed|agreed|agreement|deal (done|agreed)|signs|signed|completes?|medical|exclusive|breaking|ruled out|injur|sacked|fired|appointed|traded|trade|waived|extension|רשמי|חתם|סוכם|הסכם|בלעדי|נפצע|${COACH_HE}`, 'i');
 export const isScoop = (s) => (s.social || []).some((p) => !/[א-ת]/.test(p)) && SCOOP.test(s.title);
 export const major = (s) => !!s.tags?.some((g) => MAJOR.has(g.id));
 
@@ -76,7 +77,7 @@ const LOCAL_COUNTRIES = new Set(['Portugal', 'Brazil', 'Argentina', 'Turkey', 'G
 const LOCAL_LANGS = new Set(['el', 'hu', 'ro', 'sr', 'tr', 'pt', 'nl', 'cs', 'sk', 'pl', 'bg', 'hr', 'sl', 'uk', 'ru', 'lt', 'lv', 'sv', 'no', 'da', 'ja']);
 const STARS = /mourinho|ronaldo|messi|neymar|ancelotti|guardiola|klopp|ibrahimovi|benzema|zidane|modri[cć]|lewandowski|mbapp|haaland|salah|griezmann|de bruyne|xavi|iniesta|pochettino|tuchel|simeone|lebron|curry|don[cč]i[cć]|giannis|antetokounmpo|joki[cć]|wembanyama|מוריניו|רונאלדו|מסי|נימאר|אנצ'לוטי|גווארדיולה|לברון|דונצ'יץ'/i;
 const EURO_NAMED = /euroleague|euroliga|eurolega|eurocup|יורוליג|יורוקאפ|ευρωλίγκα|ευρωλιγκα|ευρωκύπελλο|евролига|avrupa ligi|euroliginde/i;
-const BIG_NEWS = /\b(transfer|signs?|signed|signing|joins|contract|extension|deal|traded?|trade request|waived|released|buyout|sacked|fired|dismissed|resigns?|steps down|appointed|new coach|head coach|suspended|suspension|banned?|fined?|investigation|scandal|arrested|fight|brawl|ejected)\b|העברה|חתם|חוזה|טרייד|פוטר|התפטר|מונה|מאמן חדש|הושעה|הורחק|קנס|חקירה|סערה|קטטה/i;
+const BIG_NEWS = new RegExp(String.raw`\b(transfer|signs?|signed|signing|joins|contract|extension|deal|traded?|trade request|waived|released|buyout|sacked|fired|dismissed|resigns?|steps down|appointed|new coach|head coach|suspended|suspension|banned?|fined?|investigation|scandal|arrested|fight|brawl|ejected)\b|העברה|חתם|חוזה|טרייד|הושעה|הורחק|קנס|חקירה|סערה|קטטה|${COACH_HE}`, 'i');
 const PLAYOFFS = /playoffs?|play-in|finals|conference final|game [1-7]\b|פלייאוף|גמר/i;
 const FOLLOWUP = /\b(after|postgame|post-game|reacts?|reaction|says|said|explains|praises|slams|blasts|takeaways|observations|what we learned|grades|report card|breakdown|analysis)\b|אחרי|הגיב|אמר|ניתוח/i;
 // A story with no known club or league (the knowledge base missed it): the headline (with its English translation)

@@ -882,6 +882,7 @@ body.v2 .trends-v2 .tr-note { padding: 12px 16px; margin: 8px 0 0; border-top: 1
 /* ---- toast, dialogs ---- */
 body.v2 .toast { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 16px; border-radius: 3px; background: #141c27; color: #fff; font: 600 14px Heebo, sans-serif; box-shadow: 0 6px 20px rgba(0, 0, 0, .2); }
 body.v2 .toast .t-ok { color: #4cc38a; display: inline-flex; }
+body.v2 .toast .t-bad { color: #ffb454; display: inline-flex; }
 body.v2 .dlg { border-radius: 4px; border: 0; box-shadow: 0 12px 40px rgba(0, 0, 0, .25); }
 body.v2 .dlg input, body.v2 .dlg textarea, body.v2 .dlg select { border-radius: 3px; border-color: var(--line2); }
 

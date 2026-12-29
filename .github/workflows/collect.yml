@@ -120,6 +120,16 @@ jobs:
             done
           done
 
+      # What a run that stopped half-way had already posted to the Telegram channel (src/tgjournal.js), so it isn't posted twice.
+      # Saved only by such a run; the collector ignores it when the memory above is newer.
+      - name: Restore the Telegram journal of a run that stopped
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: .tg-journal
+          key: radar-tgsent-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: radar-tgsent-
+
       - name: Collect
         run: node src/collect.js
         env:
@@ -142,6 +152,14 @@ jobs:
           # ✉️ the radar's own Gmail for "send to web@sport5.co.il" (src/mailer.js); empty = the page opens the editor's mail program
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+
+      - name: Keep the Telegram journal if the run stopped
+        if: (failure() || cancelled()) && hashFiles('.tg-journal/tg.json') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: .tg-journal
+          key: radar-tgsent-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Keep this run's memory for the next run (see "Restore previous state from the Actions cache")
       - name: Copy the new state for the Actions cache

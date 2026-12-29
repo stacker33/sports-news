@@ -92,7 +92,7 @@ function focusedIds(members, share = 0.25) {
 // left out: "Allegri skips training, sack risk" and "what it would cost to sack Allegri" are two stories, the editors ruled.)
 // A return from injury, or a match report that mentions an injury, is not an injury event.
 const EVENT_TYPES = {
-  injury: { not: /\b(returns?|returned|comeback|back (in|from)|recovered)\b|\bif (he|they|\w+) (is |gets |are |were |was )?(injured|ruled out)/i, heNot: /חזרS* (לסגל|לאימונים|למגרש|לפעילות|להתאמן)|שב לאימונים|התאושש/, en: /\b(injur\w*|ruled out|sidelined|torn|rupture\w*|fractur\w*|hamstring|ligament|surgery|operation|diagnos\w*|lesion|strain|dislocat\w*|out for (weeks|months|the season))\b/i, he: /פציע|נפצע|ייעדר|יעדר|קרע|שבר ב|ניתוח|פריקת|אבחנ|רצועה|שריר|סובל מ/ },
+  injury: { not: /\b(returns?|returned|comeback|back (in|from)|recovered)\b|\bif (he|they|\w+) (is |gets |are |were |was )?(injured|ruled out)/i, heNot: /(?:חזר|חוזר)[א-ת]* (לסגל|לאימונים|למגרש|לפעילות|להתאמן)|שב לאימונים|התאושש/, en: /\b(injur\w*|ruled out|sidelined|torn|rupture\w*|fractur\w*|hamstring|ligament|surgery|operation|diagnos\w*|lesion|strain|dislocat\w*|out for (weeks|months|the season))\b/i, he: /פציע|נפצע|ייעדר|יעדר|קרע|שבר ב|ניתוח|פריקת|אבחנ|רצועה|שריר|סובל מ/ },
 };
 export function eventTypeOf(members, he) {
   const first = members.slice(0, 6);

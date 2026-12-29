@@ -6,6 +6,13 @@
 // ("במכבי", "להפועל") is reduced to it. Other words keep the old rule.
 
 const PREFIX = /^[הובלמשכ]/;
+
+// Whole Hebrew words for a RegExp source: \b does not know Hebrew letters, so a bare "שיא" also matched "נשיא" and "גמר" matched
+// "נגמר". One- to three-letter prefixes are allowed ("השיא", "ובגמר").
+export const heWords = (list) => `(?<![א-ת])ו?(?:כש|מש|ש)?[הבלכמ]?(?:${list})(?![א-ת])`;
+// A coach appointed / sacked, in Hebrew. "מונה" alone was also found in "שמונה" (eight, Kiryat Shmona) and "תמונה", "זמני" in "כל הזמנים"
+// and "זמנית", and "פוטר" is also Potter (Harry, Graham): 2026-12-27, 15+ of 22 "coaching change" labels were wrong.
+export const COACH_HE = String.raw`(?<![א-ת])ו?(?:(?<!(?:הארי|גרהאם|גראהם) )פוטר[הו]?|ש?התפטר[הו]?|י?מונה|מונתה|מונו|ת?ימונו|ה?מאמן ה?חדש|ה?(?:מאמן|מנג['׳]ר) ה?זמני)(?![א-ת])`;
 // common names even before the knowledge base loads (and for tests)
 const SEED = 'מכבי הפועל ביתר בני עירוני הכח מילאן ברצלונה ליברפול מנצסטר באיירן ריאל בלייזרס לייקרס בוסטון מיאמי הולנד ספרד שוויץ בלגיה ליגת ליגה מונדיאל כדורגל כדורסל שחקן שחקנים מאמן משחק משחקים בית בשיקטאש מרסיי מונקו מלבורן לאציו ולנסיה ויאריאל בנפיקה בראגה ספורטינג וולפסבורג לבנטה הרצליה חולון באר שבע';
 let names = new Set(SEED.split(/\s+/));

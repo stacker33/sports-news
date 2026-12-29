@@ -2,9 +2,10 @@
 // "For you": learns from the stories you open. Each open stores the story's features
 // (sport, Israeli/abroad, players, teams, opponent, source, keywords). Old reads fade (half-life 30 days).
 // Synced through the PC server (/api/profile) so the PC and the phone share one profile;
-// if there is no server (cloud version) it works on this device only.
+// on the public site there is no such server: nothing is sent, the reads stay on this device.
 (function () {
   const KEY = 'sr.reads';
+  const SERVER = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname); // the PC server (server.js), at home
   const HALF_LIFE_DAYS = 30;
   const STOP = new Set(
     `the and for with from after before over into about than this that will would could have been says said report reports live latest news update
@@ -48,6 +49,7 @@
   let syncing = null;
   let retries = 0;
   async function sync() {
+    if (!SERVER) return;
     if (syncing) return syncing;
     syncing = (async () => {
       try {
@@ -76,7 +78,7 @@
   async function reset() {
     events = [];
     save(events);
-    try { await fetch('api/profile', { method: 'DELETE' }); } catch {}
+    if (SERVER) try { await fetch('api/profile', { method: 'DELETE' }); } catch {}
   }
 
   // feature → interest weight (recent reads count more)
