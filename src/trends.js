@@ -10,7 +10,7 @@ import { gnews } from '../config/sources.js';
 import { tokens } from './cluster.js';
 
 // ---------- does a story talk about a trend? (one rule for the board and for the ranking) ----------
-const plain = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f\u0591-\u05c7]/g, '').toLowerCase()
+export const plain = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f\u0591-\u05c7]/g, '').toLowerCase()
   .replace(/[`\u2018\u2019\u05f3]/g, "'").replace(/'s(?=[^\p{L}]|$)/gu, '').replace(/[^\p{L}\p{N}']+/gu, ' ').trim();
 const plainCache = new Map(); // term → plain term (a few hundred short strings)
 const plainTerm = (t) => {
@@ -92,7 +92,7 @@ const SPORTY_WIKI = /\((association )?footballer|soccer|basketball|football club
 const slug = (s) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40);
 
 // Is this Google trend about sport? → the reason, or null
-function sportsTrend(tr, storiesWithTerm, isAbroad) {
+export function sportsTrend(tr, storiesWithTerm, isAbroad) {
   if (NOT_NEWS.test(tr.term) || GENERAL_TERM.test(tr.term)) return null;
   if (isAbroad(tr.term)) return 'abroad'; // names an Israeli abroad
   const urls = tr.urls || [];
@@ -171,7 +171,7 @@ const OTHER_PATH = /\/(tennis|tenis|volley\w*|pallavolo|hockey|eishockey|nfl|nhl
 // a trend that is only a fixture lookup (kick-off time, where to watch, betting tips)
 const FIXTURE = /pron[oó]stic|horario|d[oó]nde ver|cu[aá]ndo|kick-?off|how to watch|where to watch|predictions?\b|head-to-head|preview|dove vederl|orario|où regarder|wo l[aä]uft|πού θα/i;
 // a page that only says when and where to watch, or a running live page: not a story to open
-const WATCH_PAGE = /how to watch|where to watch|tv channel|live stream|live!|\blive (updates|blog|score)|minute.by.minute|d[oó]nde ver|horario y|dove vederl|où regarder|איפה לראות/i;
+export const WATCH_PAGE = /how to watch|where to watch|tv channel|live stream|live!|\blive (updates|blog|score)|minute.by.minute|d[oó]nde ver|horario y|dove vederl|où regarder|איפה לראות/i;
 const BIG_OTHER = 20000; // searches that make another sport a story for this desk
 const MIN_WORLD = 1000; // searches that make a world topic without stories worth a row
 const DESK = new Set(['football', 'basketball']);

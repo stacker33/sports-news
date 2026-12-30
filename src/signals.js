@@ -26,7 +26,8 @@ async function trends() {
           const news = [...m[3].matchAll(/<ht:news_item_title>([^<]*)<\/ht:news_item_title>/g)].map((x) => decode(x[1]));
           // their links tell whether the trend is about sport (sports sites / sports sections) — see trends.js
           const urls = [...m[3].matchAll(/<ht:news_item_url>([^<]*)<\/ht:news_item_url>/g)].map((x) => decode(x[1]));
-          out.push({ term: decode(m[1]).toLowerCase(), traffic, geo, news, urls });
+          const since = Date.parse(m[0].match(/<pubDate>([^<]*)</)?.[1] || '') || null; // when the search started to rise
+          out.push({ term: decode(m[1]).toLowerCase(), traffic, geo, news, urls, since });
         }
       } catch {}
     })

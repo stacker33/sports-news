@@ -1,6 +1,6 @@
 // Service worker: app shell works offline; news data always network-first.
-const CACHE = 'sports-radar-v72'; // keep in step with the ?v= on the files in index.html
-const SHELL = ['./', 'index.html', 'style.css?v=72', 'app.js?v=72', 'scores.js?v=72', 'learn.js?v=72', 'delta.js?v=72', 'group.js?v=72', 'manifest.webmanifest', 'icon.svg'];
+const CACHE = 'sports-radar-v73'; // keep in step with the ?v= on the files in index.html
+const SHELL = ['./', 'index.html', 'style.css?v=73', 'app.js?v=73', 'scores.js?v=73', 'learn.js?v=73', 'delta.js?v=73', 'group.js?v=73', 'manifest.webmanifest', 'icon.svg'];
 
 // Clicking a notification opens the story (or focuses the app)
 self.addEventListener('notificationclick', (e) => {

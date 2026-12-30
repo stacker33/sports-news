@@ -45,6 +45,28 @@ function similar(a, b) {
   return (shared >= 3 && ratio >= 0.5) || (shared >= 2 && ratio >= 0.75);
 }
 
+// Words any sports headline has. Two headlines that share only these ("scored a hat trick, first in his career" /
+// "scored a hat trick in five minutes") are about two different players: a Swedish hockey story joined an Israeli
+// football one this way (2026-12-30). A story needs at least one word of its own: a name, a club, a place.
+const EVENT_WORDS = new Set('first second third last time career season year day night week tonight today score scored scoring hat trick hattrick brace goal goalscorer minute min game match win won victory defeat lose lost loss draw beat player star striker winger midfielder defender goalkeeper keeper coach manager team club league cup final new old big great best top debut record history historic return injury injured sign signed signing contract deal transfer move join leave say said happy amazing dream moment show performance point rebound assist one two three four five'.split(' '));
+function onlyEventWords(a, b) {
+  let shared = 0;
+  for (const t of a) if (b.has(t)) { if (!EVENT_WORDS.has(t) && !/^\d+$/.test(t)) return false; shared++; }
+  return shared > 0 && !(shared >= 3 && shared === a.size && shared === b.size); // the very same headline still joins
+}
+// another sport, read from the article's address or headline (the radar's own sport is only football / basketball / other)
+const OTHER_SPORTS = [
+  ['hockey', /hockey|\bnhl\b|\bshl\b|\bkhl\b/i], ['tennis', /\btennis\b|\btenis\b|\batp\b|\bwta\b/i], ['handball', /handball|håndbold|handboll|balonmano|pallamano/i],
+  ['volleyball', /volley|voleibol|pallavolo/i], ['cricket', /cricket/i], ['rugby', /rugby/i], ['baseball', /baseball|\bmlb\b/i], ['nfl', /\bnfl\b|american[- ]football/i],
+  ['motorsport', /formula[- ]?1|\bf1\b|motogp|motorsport/i], ['golf', /\bgolf\b/i], ['darts', /\bdarts\b/i], ['ski', /biathlon|\bskiing\b|langlauf/i],
+];
+export function otherSportOf(it) {
+  let path = '';
+  try { path = decodeURIComponent(new URL(it.link).pathname).split('/').slice(1, -1).join('/'); } catch {} // the sections, not the headline
+  const text = `${path} ${it.title || ''}`;
+  return OTHER_SPORTS.find(([, re]) => re.test(text))?.[0] || null;
+}
+
 // ---------- one match per story ----------
 // Template pages share their wording across matches ("X - Y: typy, kursy, absencje", "Torino-Monza: orario e dove
 // vederla", "X vs Y Prediction … Today's NBA Picks"), so word overlap alone put several matches in one story
@@ -175,6 +197,7 @@ export function clusterItems(items) {
     const fx = fixtureOf(it);
     it._match = fx?.national ? null : fx; // a national-team match never takes part in the grouping itself (see splitNational)
     it._nat = fx?.national ? fx.ents : null;
+    const other = otherSportOf(it);
     const phase = matchPhase(en || it.title); // kept here, not on the article: nothing new is saved in the memory
     const candidates = new Map();
     for (const t of it._tok) for (const c of index.get(t) || []) candidates.set(c, (candidates.get(c) || 0) + 1);
@@ -186,6 +209,9 @@ export function clusterItems(items) {
       if (cl.key !== it._key || it.published - cl.first > WINDOW) continue;
       // never mix football and basketball in one story (Hapoel Tel Aviv vs Real Madrid exists in both)
       if (cl.sport && it.sportSure && SPORTY.has(it.sport) && it.sport !== cl.sport) continue;
+      // nor another sport with them, or two other sports
+      if (other && !it.sportSure && cl.sport) continue;
+      if (cl.other && (other ? other !== cl.other : it.sportSure && SPORTY.has(it.sport))) continue;
       // never two different matches in one story
       if (cl.fixtures.some((f) => otherMatch(f, it._match))) continue;
       // never two phases of one match in one story (the preview, the live coverage and the result are three stories)
@@ -204,17 +230,18 @@ export function clusterItems(items) {
       }
       // compare with the story's core (its first articles), not its newest member, so it can't drift
       // article by article into another story
-      if (core.some((m) => similar(m._tok, it._tok))) {
+      if (core.some((m) => similar(m._tok, it._tok) && !onlyEventWords(m._tok, it._tok))) {
         found = c;
         break;
       }
     }
     if (found === -1) {
       found = clusters.length;
-      clusters.push({ key: it._key, items: [], first: it.published, last: it.published, sport: null, fixtures: [], named: 0, phase: null });
+      clusters.push({ key: it._key, items: [], first: it.published, last: it.published, sport: null, fixtures: [], named: 0, phase: null, other: null });
     }
     const cl = clusters[found];
     if (!cl.sport && it.sportSure && SPORTY.has(it.sport)) cl.sport = it.sport;
+    if (!cl.other && other && !it.sportSure) cl.other = other;
     cl.items.push(it);
     if (it._match && cl.fixtures.length < 6) cl.fixtures.push(it._match);
     if (it._match && !it._match.national && cl.items.length <= CORE) cl.named++; // how many of the story's first articles name a match

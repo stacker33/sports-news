@@ -33,6 +33,7 @@ import { findRivalGames, rivalSources } from './rivals.js';
 import { loadSignals } from './signals.js';
 import { trendBoard, opportunities, hebrewRows, storyMatchesTrend, trendText, nextTrendSearches, trendSources, nextUserSearches, userSearchSources, FOLLOW_HOURS, TOPIC_DAYS } from './trends.js';
 import { queryMetrics, discoveryDelay, usefulness, lowRankReasons } from './metrics.js';
+import { rememberSearches, buildIdeas } from './ideas.js';
 import { loadWikipedia } from './wikipedia.js';
 import { loadEntityDb, refreshEntityDb, buildEntityIndex, findEntities } from './entities.js';
 import { fillSummaries } from './summaries.js';
@@ -740,9 +741,12 @@ export async function collect({ log = console.log, force = false } = {}) {
   for (const s of stories) delete s.whyHe; // it travels in `top`
   // what the trends panel shows: topics people search now, each with its stories and Sport5's coverage
   const sport5Day = items.filter((m) => isSport5(m) && now - m.published < 24 * 3600e3).map((m) => ({ title: m.title, link: m.link, published: m.published }));
-  trends.opps = opportunities(trends, { signals, published, core, sport5: sport5Day, athletes, isAbroad });
-  const trendHe = await hebrewRows(trends.opps.rows, state.trendHe, (texts) => translateTexts(texts, 'auto', 'he'));
-  const oppIds = new Set(trends.opps.rows.flatMap((r) => r.ids));
+  const opps = opportunities(trends, { signals, published, core, sport5: sport5Day, athletes, isAbroad });
+  const trendHe = await hebrewRows(opps.rows, state.trendHe, (texts) => translateTexts(texts, 'auto', 'he'));
+  // what is hot in Israel, and the stories worth preparing from it (src/ideas.js)
+  const ilSearches = rememberSearches(state.ilSearches, signals.trends, now, isAbroad);
+  Object.assign(trends, buildIdeas({ google: ilSearches, wiki, world: opps.rows.filter((r) => !r.il), spikes: trends.spikes, published, athletes, now }));
+  const oppIds = new Set([...trends.hot.world, ...trends.ideas, ...trends.hot.google, ...trends.hot.wiki].flatMap((r) => [...r.ids, r.story]));
   const firstIds = new Set([...byNew.slice(0, 300), ...published.filter((s) => s.israel || s.abroad || briefIds.has(s.id) || topIds.has(s.id) || oppIds.has(s.id))].map((s) => s.id));
   const head = { generatedAt: now, tookMs: Date.now() - started, sources: { total: sources.length, ok: okCount, fetched: due.length } };
   // The watchlist page's data: every entry with its state, every query with why it exists, its schedule and its value
@@ -880,7 +884,7 @@ export async function collect({ log = console.log, force = false } = {}) {
     reportsWaiting: reportQueue.length,
     google: { asked: gAsked.length, refused: gRefused, held: gHeld.length, budget: gpace.budget },
   });
-  await writeJson(statePath, { savedAt: now, gpace, adminSeen, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, trendHe, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, reportQueue, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, _o, _r, _cc, ...rest }) => rest) });
+  await writeJson(statePath, { savedAt: now, gpace, adminSeen, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, trendHe, ilSearches, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, reportQueue, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, _o, _r, _cc, ...rest }) => rest) });
   clearJournal(journal); // saved: the memory now holds what was posted
 
   timer.mark('publish');
