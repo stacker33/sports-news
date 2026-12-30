@@ -68,7 +68,7 @@ test('"why it matters": part of the summary request, leading stories first, only
   const down = await aiSummaries(all, {}, {}, now, new Map(), { top: all.slice(6) });
   assert.equal(all[6].ai.he.sum, 'סיכום קצר בעברית', 'the light model still writes the summary');
   assert.equal(all[6].whyHe, undefined, 'but not the line');
-  assert.deepEqual(down.stats.whys.strong, { ok: false, at: now, error: 'HTTP 503' });
+  assert.deepEqual(down.stats.whys.strong, { ok: false, at: now, error: 'HTTP 503', today: { day: '2026-12-30', ok: 0, failed: 1 } });
   delete process.env.AI_API_KEY;
 });
 

@@ -40,6 +40,10 @@ const DAILY_CAP = Number(process.env.AI_DAILY_CAP) || 400; // under the free tie
 const PER_HOUR = Math.ceil(DAILY_CAP / 20); // spread the day's budget
 export const aiCap = () => DAILY_CAP;
 let lastUsage = null; // tokens of the last call (for metering)
+// Google's daily quotas reset at midnight Pacific (10:00 in Israel), not at 00:00 UTC. Counted by the UTC day, the strong model
+// was tried in the last hours of a used-up quota, refused at 01:50 UTC and then left off for the 16 hours in which it had a
+// fresh one (2026-12-30): "off for the day" follows this day.
+export const quotaDay = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 const KEEP_DAYS = 3;
 // A bounded pause for a request path that keeps failing with a 5xx or a timeout (the model overloaded): after COOL_5XX_AFTER (3) failing runs in a row
 // that path asks nothing for COOL_5XX_MS, then tries once again (one success lifts it at once). Each path pauses on its own: cards (light model),
@@ -265,7 +269,7 @@ async function callModel(token, model, system, user, { quick = false, timeout = 
   }
 }
 
-// prev = { day, used, hourly, tokens, error, model, mainOffDay, res: { key: {...} }, heads: { key: { title_he, at } } }
+// prev = { day, used, hourly, tokens, error, model, strongDay, res: { key: {...} }, heads: { key: { title_he, at } } }
 export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), heName = new Map(), { styleHeads = [], rich: richOpt, top = [] } = {}) {
   const RICH = richOpt ?? richEnabled(); // the feature flag (see richEnabled)
   // today's real Sport5 headlines: a style reference for both prompts
@@ -324,7 +328,11 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
   if (!token) st.error = 'no AI_API_KEY secret';
   const room = () => token && st.used < DAILY_CAP && st.hourly.length < PER_HOUR && !(st.cooldownUntil > now);
   // strong jobs (important stories) use the main model unless its DAILY quota is gone; light jobs use the light one
-  const model = (strong) => (strong && st.mainOffDay !== day ? MODEL : FALLBACK);
+  const qday = quotaDay(now);
+  delete st.mainOffDay; // the UTC-day mark of before
+  if (st.strongDay?.day !== qday) st.strongDay = { day: qday, ok: 0, failed: 0 };
+  else st.strongDay = { ...st.strongDay };
+  const model = (strong) => (strong && st.strongDay.off !== true ? MODEL : FALLBACK);
   // The light model, or the other light one when it is out of quota (rests 30 minutes) or overloaded (rests 15): not asked again
   // on every call. count() is called for every request. Throws the first model's error when the other one does not exist here.
   async function light(system, user, count) {
@@ -379,16 +387,18 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
         out = await cm(token, m, system, user, opts);
       }
       st.model = m;
+      if (m === MODEL) st.strongDay.ok++;
       if (m === MODEL) st.strong = { ok: true, ms: Date.now() - t0, at: now, effort: REASONING[reasoningLevel] || 'default', tokens: lastUsage?.total_tokens || null };
       return out;
     } catch (e) {
       // the main model: daily quota gone / unknown model → the light one for the rest of the day;
       // a per-minute limit, an overload (5xx) or too slow (timeout) → the light one just for this call
       const slow = /abort|timeout/i.test(e.message);
+      if (m === MODEL) st.strongDay.failed++;
       if (m === MODEL) st.strong = { ok: false, ms: Date.now() - t0, at: now, err: String(e.message).slice(0, 120) };
       if (m === MODEL && MODEL !== FALLBACK && (slow || /HTTP (429|404|400|5\d\d)/.test(e.message))) {
         const daily = !slow && (/HTTP (404|400)/.test(e.message) || (/HTTP 429/.test(e.message) && /per ?day|PerDay|daily/i.test(e.message)));
-        if (daily) st.mainOffDay = day;
+        if (daily) st.strongDay.off = true;
         // an overloaded / slow strong model → first the backup strong model (often less busy), then the light one
         if (!daily && ALT && ALT !== MODEL && ALT !== FALLBACK && !st.altOff) {
           st.used++;
@@ -589,7 +599,7 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
     else if (h) s.ai = { he: { title: h.title_he } };
   }
   stats.paused = Object.keys(st.pause).filter(paused);
-  stats.whys = { lines: top.filter((s) => s.whyHe).length, of: top.length, summarized: top.filter((s) => st.res[keyOf.get(s) || storyKey(s)]).length, strong: st.strong ? { ok: st.strong.ok, at: st.strong.at, error: st.strong.err?.match(/HTTP \d{3}/)?.[0] || st.strong.err?.slice(0, 40) || null } : null };
+  stats.whys = { lines: top.filter((s) => s.whyHe).length, of: top.length, summarized: top.filter((s) => st.res[keyOf.get(s) || storyKey(s)]).length, strong: st.strong ? { ok: st.strong.ok, at: st.strong.at, error: st.strong.err?.match(/HTTP \d{3}/)?.[0] || st.strong.err?.slice(0, 40) || null, today: st.strongDay } : null };
   stats.cards = { used: cday.used, cap: CLASSIFY_CAP, alt: cday.alt || 0, waiting: Math.max(0, cardStats.waiting - done0), waitingAll: Math.max(0, cardStats.waitingAll - done0), error: st.clsError ? (st.clsError.match(/HTTP \d{3}/)?.[0] || st.clsError.slice(0, 60)) : null, pausedUntil: Math.max(st.clsCooldown > now ? st.clsCooldown : 0, paused('cards') ? st.pause.cards.until : 0) || null };
   return { ai: st, done, stats };
 }
