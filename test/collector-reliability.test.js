@@ -204,4 +204,5 @@ test('Google pace end to end: the first run reads everything, a block halves the
   assert.equal(stateOf(dir).gpace.budget, 15);
   const st = JSON.parse(readFileSync(join(dir, 'status.json'), 'utf8'));
   assert.equal(st.google.asked, 30);
+  assert.ok(Array.isArray(JSON.parse(readFileSync(join(dir, 'news.json'), 'utf8')).top), 'the leading stories are published');
 });

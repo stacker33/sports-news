@@ -1231,6 +1231,7 @@ function cardHtmlV2(s, fresh) {
   const lead = (d.link !== s.link && s.sources.find((x) => x.link === d.link)?.name) || s.sources[0]?.name || '';
   const isHot = s.breaking && s.sourceCount >= 2 && Date.now() - s.first < HOT_HOURS * 3600e3;
   const unseen = isUnseen(s);
+  const heat = heatNow(s);
   const rise = s.rise && Date.now() - s.rise.at < 20 * 60e3 ? s.rise : null; // a stale page doesn't keep saying it
   // the club / league published it on its own website (config/official.js); YouTube channels have their own 🎥 button
   const off = [...s.sources, ...(s.tl || [])].find((x) => x.r === 'official' && !/youtube\.com|youtu\.be/.test(x.link || '') && !/YouTube/.test(x.name));
@@ -1252,7 +1253,7 @@ function cardHtmlV2(s, fresh) {
     reporter ? `<span class="lb lb--scoop" title="${esc(L.socialTip)}">${esc(he ? `סקופ · ${reporter}` : `Scoop · ${reporter}`)}</span>` : '',
     isHot ? `<span class="lb lb--hot">${icon('flame', 12, 2)}${esc(noEmoji(L.hot))}</span>` : '',
     off ? `<a class="lb lb--official" href="${esc(off.link)}" target="_blank" rel="noopener" title="${esc(he ? `${off.name} פרסמו את זה באתר הרשמי שלהם` : `${off.name} published this on its official site`)}">${esc(he ? `✅ באתר הרשמי · ${off.name}` : `✅ Official site · ${off.name}`)}</a>` : '',
-    rise ? `<span class="lb lb--rise" title="${esc(he ? `${rise.n} כלי תקשורת פרסמו את זה בחצי השעה האחרונה` : `${rise.n} outlets published this in the last half hour`)}">${esc(he ? `צובר תאוצה · +${rise.n} ב-30 דק׳` : `Picking up · +${rise.n} in 30 min`)}</span>` : '',
+    rise ? `<span class="lb lb--rise" title="${esc(he ? `${rise.n} כלי תקשורת פרסמו את זה בחצי השעה האחרונה` : `${rise.n} outlets published this in the last half hour`)}">${esc(he ? `צובר תאוצה · +${rise.n} ב-30 דק׳` : `Picking up · +${rise.n} in 30 min`)}</span>` : heat ? `<span class="lb lb--rise" title="${esc(he ? `${heat.n} כלי תקשורת פרסמו את זה לראשונה בשעתיים האחרונות (תפוצה, לא אימות)` : `${heat.n} outlets first published this in the last 2 hours (spread, not confirmation)`)}">${esc(he ? `מתחמם · +${heat.n} בשעתיים` : `Heating up · +${heat.n} in 2 h`)}</span>` : '',
     mixed && L.sportName[s.sport] ? `<span class="lb lb--sport">${esc(L.sportName[s.sport])}</span>` : '',
     ...(s.tags || []).map((g) => `<button type="button" class="lb lb--topic tag${g.id === state.tag ? ' on' : ''}" data-tag="${esc(g.id)}">${esc(tagName(g))}</button>`),
     s.uncertain ? `<span class="lb lb--sport" title="${esc(L.uncertainTip)}">?</span>` : '',
@@ -1625,6 +1626,42 @@ function ilNow() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(Date.now()).map((x) => [x.type, x.value]));
   return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
 }
+// The ten leading stories (chosen by the collector: src/heat.js). Closed while the morning summary is on the page
+// (two lists of ten say much the same), unless the editor opened it.
+const topOpen = (withBrief) => { const v = store.get('top10'); return v?.day === ilNow().day ? v.open : !withBrief && v?.open !== false; };
+const heatNow = (s) => (s.heat && Date.now() - s.heat.at < 40 * 60e3 ? s.heat : null); // a stale page doesn't keep saying it
+function topHtml(withBrief) {
+  if (!V2 || state.tab !== 'top' || state.q.trim() || state.tag || activeTopic()) return '';
+  const he = state.ui === 'he';
+  const byId = new Map((state.data?.stories || []).map((s) => [s.id, s]));
+  const items = (state.data?.top || []).map((x) => [byId.get(x.id) && foreignOnly(byId.get(x.id)), x.why]).filter(([s]) => s);
+  if (items.length < 5) return '';
+  const open = topOpen(withBrief);
+  const hot = items.filter(([s]) => heatNow(s)).length;
+  const row = ([s, line], i) => {
+    const title = (he ? (s.lang === 'he' ? s.title : s.ai?.he?.title || (s.t?.he?.from ? s.t.he.title : '')) : s.lang === 'en' ? s.title : s.t?.en?.from ? s.t.en.title : '') || disp(s).title;
+    const heat = heatNow(s);
+    // no line from the model: the radar's own reasons, without what the facts line says anyway
+    const why = (he && line) || (s.ed?.reasons || []).filter((r) => !['major', 'big', 'about', 'spread', 'shared', 's5-none', 'pending'].includes(r.k) && !r.at).slice(0, 2).map((r) => r[he ? 'he' : 'en'] || r.en).join(' · ');
+    const n = s.sourceCount || 1;
+    const facts = [
+      n > 1 ? (he ? `${n} כלי תקשורת` : `${n} outlets`) : s.sources[0]?.name || '',
+      (s.langs || []).length > 1 ? (he ? `${s.langs.length} שפות` : `${s.langs.length} languages`) : '',
+      s5Status(s).short,
+      ago(s.first),
+    ].filter(Boolean).join(' · ');
+    return `<li><span class="bn">${i + 1}</span><span class="bx"><a href="${esc(s.realLink || disp(s).link)}" target="_blank" rel="noopener" dir="auto">${esc(title)}</a>${why ? `<span class="tw" dir="auto">${esc(why)}</span>` : ''}<span class="bs">${heat ? `<span class="lb lb--rise">${esc(he ? `מתחמם · +${heat.n} בשעתיים` : `Heating up · +${heat.n} in 2 h`)}</span>` : ''}<span>${esc(facts)}</span></span></span></li>`;
+  };
+  const note = he ? `לפי ציון עריכה, תפוצה וקצב${hot ? ` · ${hot} מתחממות עכשיו` : ''}` : `By editorial score, spread and pace${hot ? ` · ${hot} heating up` : ''}`;
+  return `<section class="brief-card brief-v2 top-v2"><div class="brief-head"><span class="bh-ic">${icon('flame', 22)}</span><div class="bh-t"><b>${esc(he ? `${items.length} המובילות עכשיו` : `Top ${items.length} right now`)}</b><span>${esc(note)}</span></div><button type="button" class="small-btn" id="topToggle" aria-expanded="${open}">${esc(open ? (he ? 'צמצום' : 'Collapse') : he ? 'הצגה' : 'Show')}</button></div>${open ? `<ol>${items.map(row).join('')}</ol>` : ''}</section>`;
+}
+$('list').addEventListener('click', (e) => {
+  const b = e.target.closest('#topToggle');
+  if (!b) return;
+  store.set('top10', { day: ilNow().day, open: b.getAttribute('aria-expanded') !== 'true' });
+  renderList();
+  $('topToggle')?.focus();
+});
 function briefHtml() {
   const b = state.data?.brief;
   if (!b || state.tab !== 'top' || state.q.trim() || state.tag || activeTopic()) return '';
@@ -1804,7 +1841,8 @@ function renderList(freshIds = new Set()) {
     ? `<div class="search-bar">${state.searchAll ? '' : `<span>${esc(F.moreTabs(state.searchExtra))}</span>`}<button type="button" class="small-btn" id="searchAllBtn">${esc(state.searchAll ? F.backTab : F.showAll)}</button></div>`
     : '';
   const swBar = state.sw[state.tab] && !tp ? sportSwitchHtml() : '';
-  const banner = searchBar + briefHtml() + (state.tab === 'mytopics' && !tp ? topicsCardHtml() : '') + swBar + sinceBar + topicBar + tagBar;
+  const brief = briefHtml();
+  const banner = searchBar + brief + topHtml(!!brief) + (state.tab === 'mytopics' && !tp ? topicsCardHtml() : '') + swBar + sinceBar + topicBar + tagBar;
   const cardsRow = isAbroad(state.tab) && !tp ? playerCardsHtml() : '';
   const playersOnly = isAbroad(state.tab) && state.abroadView === 'players' && !tp;
   // new design: the feed sits in one frame with a header (tab · sort · count) and its own empty state

@@ -56,6 +56,7 @@ import { editorialRank, loadRankConfig, loadVocabulary as loadRankVocabulary } f
 import { capG1Mode, capStories, applyCap, pinInto, telegramPinIds, israeliOnlyStory } from './capselect.js';
 import { settleClock12 } from './feedtime.js';
 import { recordFailure } from './backoff.js';
+import { heatOf, topStories } from './heat.js';
 import { paceGoogle, nextPace, isGoogle, G_AT_ONCE, G_START } from './gpace.js';
 import { isBackground, isSoft } from './background.js';
 import { hebrewNames } from './names.js';
@@ -601,6 +602,8 @@ export async function collect({ log = console.log, force = false } = {}) {
     s.cov = storyCoverage(s, s5check, ev);
     s.v = storyViews(s, ev);
     s.ed = editorialRank(s, { now, cfg: rankCfg, votes: state.feedback?.votes?.[s.id], heName });
+    const heat = heatOf(s, now); // spreading now (src/heat.js), for the page only
+    if (heat) s.heat = heat;
     // for the page only (src/background.js): collapsed background items, and soft items that may share one card
     if (isBackground(s)) s.bg = true;
     if (isSoft(s)) s.soft = true;
@@ -643,9 +646,11 @@ export async function collect({ log = console.log, force = false } = {}) {
     }
     s._names = [...pairs].slice(0, 14);
   }
+  // the ten leading stories (src/heat.js); the model adds a "why it matters" line to each
+  const topList = topStories(core, now);
   // today's Sport5 homepage headlines: the style the editors write in
   const styleHeads = items.filter((i) => i.sourceId === 'sport5-home' && i.title.length > 20).sort((a, b) => b.published - a.published).slice(0, 10).map((i) => i.title);
-  const { ai, done: aiDone, stats: aiStats } = await aiSummaries(core, sums, state.ai, now, heOfAthlete, { styleHeads }).catch((e) => ({ ai: { ...(state.ai || {}), error: String(e.message) }, done: 0 }));
+  const { ai, done: aiDone, stats: aiStats } = await aiSummaries(core, sums, state.ai, now, heOfAthlete, { styleHeads, top: topList }).catch((e) => ({ ai: { ...(state.ai || {}), error: String(e.message) }, done: 0 }));
   timer.mark('ai');
   // one line every run (also with 0 requests and nothing paused); if aiSummaries itself threw there are no counters, and the line says so
   log(aiStats ? `[ai] ${aiStats.requests} requests (${aiStats.failed} failed) in ${aiStats.ms} ms, failed ones ${aiStats.failedMs} ms${aiStats.paused.length ? ` · paused after repeated 5xx/timeouts: ${aiStats.paused.join(', ')}` : ''}` : `[ai] no counters: the AI step failed (${String(ai.error || 'unknown').slice(0, 120)})`);
@@ -672,6 +677,7 @@ export async function collect({ log = console.log, force = false } = {}) {
     if (s.lang !== 'he' && s.t?.he?.title && s.t.he.from) s.t.he = { ...s.t.he, title: fixHe(s.t.he.title) };
     if (s.fv?.t?.he?.from) s.fv.t.he = { ...s.fv.t.he, title: fixHe(s.fv.t.he.title, s.fv.title) };
     if (s.ai?.he) s.ai = { ...s.ai, he: { ...s.ai.he, title: fixHe(s.ai.he.title), ...(s.ai.he.sum ? { sum: fixHe(s.ai.he.sum) } : {}) } };
+    if (s.whyHe) s.whyHe = fixHe(s.whyHe);
     if (s.sum) Object.assign(s.sum, { he: fixHe(sums[s.sum.id]?.he), en: sums[s.sum.id]?.en });
     delete s._members;
     delete s._names;
@@ -728,7 +734,11 @@ export async function collect({ log = console.log, force = false } = {}) {
   if (capMode === 'on' && cap.ranked) published = pinInto(cap, [...(brief?.ids || []), ...tgPins], MAX_STORIES);
   const byNew = [...published].sort((a, b) => b.first - a.first);
   const briefIds = new Set(brief?.ids || []);
-  const firstIds = new Set([...byNew.slice(0, 300), ...published.filter((s) => s.israel || s.abroad || briefIds.has(s.id))].map((s) => s.id));
+  const publishedSet = new Set(published);
+  const top = topList.filter((s) => publishedSet.has(s)).map((s) => ({ id: s.id, ...(s.whyHe ? { why: s.whyHe } : {}) }));
+  const topIds = new Set(top.map((x) => x.id));
+  for (const s of stories) delete s.whyHe; // it travels in `top`
+  const firstIds = new Set([...byNew.slice(0, 300), ...published.filter((s) => s.israel || s.abroad || briefIds.has(s.id) || topIds.has(s.id))].map((s) => s.id));
   const head = { generatedAt: now, tookMs: Date.now() - started, sources: { total: sources.length, ok: okCount, fetched: due.length } };
   // The watchlist page's data: every entry with its state, every query with why it exists, its schedule and its value
   const hitsBy = {};
@@ -769,6 +779,7 @@ export async function collect({ log = console.log, force = false } = {}) {
     rivals: rivals.games,
     gameInfo: gameInfo.games,
     ...(brief ? { brief } : {}),
+    top,
     trends,
     wikiAthletes: wiki.athletes || {},
     mail: mailEnabled(), // the page sends ✉️ through the radar's mailbox (otherwise it opens the editor's mail program)
@@ -833,7 +844,7 @@ export async function collect({ log = console.log, force = false } = {}) {
   await writeJson(join(DATA, 'sources.json'), {
     generatedAt: now,
     tookMs: Date.now() - started,
-    ai: { ok: !ai.error, error: ai.error || null, used: ai.used || 0, cap: aiCap(), tokens: ai.tokens || 0, model: ai.model || null, cards: aiStats?.cards || null },
+    ai: { ok: !ai.error, error: ai.error || null, used: ai.used || 0, cap: aiCap(), tokens: ai.tokens || 0, model: ai.model || null, cards: aiStats?.cards || null, whys: aiStats?.whys || null },
     health: sourceHealth,
     userSources: publicList(userSourcesSt),
     athleteRequests: publicAthleteList(userAthletesSt),
