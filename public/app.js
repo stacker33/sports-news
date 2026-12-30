@@ -1251,6 +1251,7 @@ function cardHtmlV2(s, fresh) {
     s.found && state.tab === 'mytopics' ? `<span class="lb lb--found" title="${esc(he ? 'הרדאר מצא את זה בחיפוש של הנושא' : "Found by the topic's web search")}">${he ? 'נמצא בחיפוש' : 'From search'}</span>` : '',
     s.local ? `<span class="lb lb--local" title="${esc(he ? 'ליגה מקומית — מוצג נמוך ברשימה' : 'Local league — shown lower')}">${he ? 'מקומי' : 'Local'}</span>` : '',
     reporter ? `<span class="lb lb--scoop" title="${esc(L.socialTip)}">${esc(he ? `סקופ · ${reporter}` : `Scoop · ${reporter}`)}</span>` : '',
+    searchedInIsrael(s.id) ? `<span class="lb lb--search" title="${esc(he ? 'הנושא נמצא עכשיו בחיפושים החמים בגוגל בישראל' : 'The topic is trending on Google in Israel now')}">${icon('trend', 12, 2)}${he ? 'מחפשים בישראל' : 'Searched in Israel'}</span>` : '',
     isHot ? `<span class="lb lb--hot">${icon('flame', 12, 2)}${esc(noEmoji(L.hot))}</span>` : '',
     off ? `<a class="lb lb--official" href="${esc(off.link)}" target="_blank" rel="noopener" title="${esc(he ? `${off.name} פרסמו את זה באתר הרשמי שלהם` : `${off.name} published this on its official site`)}">${esc(he ? `✅ באתר הרשמי · ${off.name}` : `✅ Official site · ${off.name}`)}</a>` : '',
     rise ? `<span class="lb lb--rise" title="${esc(he ? `${rise.n} כלי תקשורת פרסמו את זה בחצי השעה האחרונה` : `${rise.n} outlets published this in the last half hour`)}">${esc(he ? `צובר תאוצה · +${rise.n} ב-30 דק׳` : `Picking up · +${rise.n} in 30 min`)}</span>` : heat ? `<span class="lb lb--rise" title="${esc(he ? `${heat.n} כלי תקשורת פרסמו את זה לראשונה בשעתיים האחרונות (תפוצה, לא אימות)` : `${heat.n} outlets first published this in the last 2 hours (spread, not confirmation)`)}">${esc(he ? `מתחמם · +${heat.n} בשעתיים` : `Heating up · +${heat.n} in 2 h`)}</span>` : '',
@@ -1900,6 +1901,79 @@ const GEO_NAME = {
   en: { IL: 'Israel', GB: 'UK', US: 'USA', ES: 'Spain', IT: 'Italy', DE: 'Germany', FR: 'France', TR: 'Turkey', GR: 'Greece', BR: 'Brazil' },
 };
 const bigNum = (n) => (n >= 1e6 ? `${Math.round(n / 1e5) / 10}M` : n >= 1000 ? `${Math.round(n / 100) / 10}K` : String(n));
+// The opportunities board (src/trends.js `opportunities`): each topic people search now, whether Sport5 has it, and
+// what to do with it. The Sport5 state is read from the topic's stories, so the board and the cards never disagree.
+function oppView(r) {
+  const he = state.ui === 'he';
+  const byId = new Map((state.data?.stories || []).map((s) => [s.id, s]));
+  const all = r.ids.map((id) => byId.get(id)).filter(Boolean);
+  const seen = all.map(foreignOnly).filter(Boolean);
+  const st = all.map((s) => ({ k: s5Status(s).k, s }));
+  const on = st.find((x) => (x.k === 'on' || x.k === 'since') && !x.s.s5?.probable);
+  const maybe = st.find((x) => x.s.s5?.probable && x.k !== 'social');
+  const linked = r.s5 && !r.s5.title; // Google itself attached a Sport5 article to this search
+  const o = { r, all, seen, story: seen[0] || null, ilOnly: all.length > 0 && !seen.length };
+  if (on || linked) return { ...o, k: 'on', label: he ? 'בספורט 5' : 'On Sport5', link: on ? on.s.s5.link : r.s5.link };
+  if (maybe) return { ...o, k: 'maybe', label: he ? 'אולי בספורט 5' : 'Maybe on Sport5', link: maybe.s.s5.link };
+  if (!all.length) return { ...o, k: 'nostory', label: he ? 'אין ידיעה ברדאר' : 'No story in the radar' };
+  if (st.some((x) => x.k === 'social')) return { ...o, k: 'not', label: he ? 'רק בערוצי ספורט 5' : 'Sport5 channels only' };
+  if (all.every((s) => s.cov?.s5 === 'unavailable')) return { ...o, k: 'nostory', label: he ? 'לא נבדק' : 'Not checked' };
+  return { ...o, k: 'not', label: he ? 'אין התאמה בספורט 5' : 'No match on Sport5' };
+}
+function oppsHtml(T) {
+  const he = state.ui === 'he';
+  const L = t().trends;
+  const title = (s) => (he ? (s.lang === 'he' ? s.title : s.ai?.he?.title || s.t?.he?.title) : s.lang === 'en' ? s.title : s.t?.en?.title) || disp(s).title;
+  const followed = store.get('followed', {});
+  const views = T.opps.rows.map(oppView);
+  const open = views.filter((v) => v.k !== 'on' && v.k !== 'maybe');
+  const done = views.filter((v) => v.k === 'on' || v.k === 'maybe');
+  const geo = store.get('oppGeo', 'all');
+  const name = (r) => (he && r.he) || r.term;
+  const where = (r) => r.geos.map((g) => GEO_NAME[state.ui][g] || g).join(', ');
+  const why = (r) => [
+    r.abroad ? (he ? 'ליגיונר' : 'Israeli abroad') : '',
+    r.traffic ? (he ? `מחפשים ב${where(r)} · ${r.traffic.toLocaleString()}+ חיפושים` : `Searched in ${where(r)} · ${r.traffic.toLocaleString()}+ searches`) : '',
+    r.ratio ? (he ? `פי ${Math.round(r.ratio)} צפיות בוויקיפדיה אתמול` : `×${Math.round(r.ratio)} Wikipedia views yesterday`) : r.views ? (he ? `${bigNum(r.views)} צפיות בוויקיפדיה אתמול` : `${bigNum(r.views)} Wikipedia views yesterday`) : '',
+  ].filter(Boolean).join(' · ');
+  const badge = (v) => v.link
+    ? `<a class="op-b op-b--${v.k}" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.label)}</a>`
+    : `<span class="op-b op-b--${v.k}">${esc(v.label)}</span>`;
+  const row = (v) => {
+    const { r, story } = v;
+    const fo = !!followed[r.term.toLowerCase()] && Date.now() - followed[r.term.toLowerCase()] < 6 * 3600e3;
+    const q = name(r);
+    const text = story ? title(story) : v.ilOnly ? (he ? 'הסיפור רק באתרים ישראליים' : 'Only Israeli sites have the story') : (he && r.newsHe) || r.news || '';
+    const go = story
+      ? `<a class="op-go" href="${esc(story.realLink || disp(story).link)}" target="_blank" rel="noopener">${icon('globe', 14, 2)}${he ? 'לידיעה' : 'Open story'}</a>`
+      : v.ilOnly
+        ? `<button type="button" class="op-go" data-op-il="${esc(q)}">${icon('search', 14, 2)}${he ? 'לניטור הישראלי' : 'Israeli monitoring'}</button>`
+        : r.url
+          ? `<a class="op-go" href="${esc(r.url)}" target="_blank" rel="noopener">${icon('globe', 14, 2)}${he ? 'לכתבה' : 'Open article'}</a>`
+          : `<a class="op-go" href="https://news.google.com/search?q=${encodeURIComponent(q)}&hl=${he ? 'he&gl=IL&ceid=IL:he' : 'en'}" target="_blank" rel="noopener">${icon('search', 14, 2)}${he ? 'חיפוש בגוגל חדשות' : 'Search Google News'}</a>`;
+    return `<li class="op-row"><div class="op-h"><b dir="auto">${esc(name(r))}</b>${badge(v)}</div><span class="op-why">${esc(why(r))}</span>
+      ${text ? `<span class="op-t" dir="auto">${esc(text)}</span>` : ''}
+      ${r.s5?.title ? `<span class="op-why">${he ? 'בספורט 5 ביממה האחרונה: ' : 'On Sport5 in the last day: '}<a href="${esc(r.s5.link)}" target="_blank" rel="noopener" dir="auto">${esc(r.s5.title)}</a></span>` : ''}
+      <div class="op-a">${go}<button type="button" class="op-f" data-op-follow="${esc(r.term)}"${fo ? ' disabled' : ''}>${fo ? (he ? 'במעקב' : 'Following') : he ? 'עקוב' : 'Follow'}</button></div></li>`;
+  };
+  const group = (head, list, none) => `<h3 class="op-g">${esc(head)}</h3>${list.length ? `<ul class="op-list">${list.map(row).join('')}</ul>` : `<p class="op-none">${esc(none)}</p>`}`;
+  const il = open.filter((v) => v.r.il);
+  const world = open.filter((v) => !v.r.il);
+  const seg = `<div class="tr-seg" role="group">${[['all', he ? 'הכל' : 'All'], ['il', he ? 'ישראל' : 'Israel'], ['world', he ? 'עולם' : 'World']].map(([k, l]) => `<button type="button" data-op-geo="${k}" aria-pressed="${geo === k}">${esc(l)}</button>`).join('')}</div>`;
+  const covered = done.filter((v) => geo === 'all' || (geo === 'il') === !!v.r.il);
+  return `<div class="trends trends-v2 opps"><div class="tr-top2"><b>${he ? 'הזדמנויות' : 'Opportunities'} <span class="op-n">${open.length}</span></b>${seg}</div>
+    ${geo !== 'world' ? group(he ? 'ישראל וליגיונרים' : 'Israel and Israelis abroad', il, he ? 'אין כרגע נושא פתוח' : 'Nothing open right now') : ''}
+    ${geo !== 'il' ? group(he ? 'עולם' : 'World', world, he ? 'אין כרגע נושא פתוח' : 'Nothing open right now') : ''}
+    ${covered.length ? `<h3 class="op-g">${he ? 'כבר בספורט 5' : 'Already on Sport5'}</h3><ul class="op-done">${covered.map((v) => `<li><span dir="auto">${esc(name(v.r))}</span>${badge(v)}</li>`).join('')}</ul>` : ''}
+    <p class="tr-note">${he ? `${T.opps.hidden ? `${T.opps.hidden} נושאים הוסתרו: ענפים אחרים, לא רלוונטי · ` : ''}גוגל וויקיפדיה · עודכן ${esc(ago(T.at))}` : `${T.opps.hidden ? `${T.opps.hidden} topics hidden: other sports, not relevant · ` : ''}Google and Wikipedia · updated ${esc(ago(T.at))}`}</p></div>`;
+}
+// stories of a topic people in Israel search for now → the "searched in Israel" label on the card
+let ilSearch = { src: null, ids: new Set() };
+function searchedInIsrael(id) {
+  const o = state.data?.trends?.opps;
+  if (ilSearch.src !== o) ilSearch = { src: o, ids: new Set((o?.rows || []).filter((r) => r.inIl).flatMap((r) => r.ids)) };
+  return ilSearch.ids.has(id);
+}
 function renderTrends() {
   const T = state.data?.trends;
   const L = t().trends;
@@ -1927,6 +2001,7 @@ function renderTrends() {
   const reddit = T.reddit.length
     ? `<h3>${esc(L.reddit)}</h3>${subs.map((sub) => `<div class="tr-sub">r/${esc(sub)}</div><ul class="tr-reddit">${T.reddit.filter((r) => r.sub === sub).map((r) => `<li dir="auto">${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener" dir="auto">${esc(r.title)}</a>` : `<span dir="auto">${esc(r.title)}</span>`}</li>`).join('')}</ul>`).join('')}`
     : '';
+  if (V2 && T.opps) return void ($('trendsPane').innerHTML = oppsHtml(T));
   if (V2) {
     // new design: one list at a time, an Israel / World toggle
     const geo = store.get('trendGeo', T.google.il.length ? 'il' : 'world');
@@ -1939,6 +2014,37 @@ function renderTrends() {
     <h3>${esc(L.head)}</h3><div class="tr-geo">🇮🇱 ${esc(L.il)}</div>${list(T.google.il)}<div class="tr-geo">🌍 ${esc(L.world)}</div>${list(T.google.world)}
     ${spikes}${wiki}${reddit}</div>`;
 }
+// the opportunities board: Israel / World, follow a topic, its stories in the Israeli monitoring tab
+$('trendsPane').addEventListener('click', async (e) => {
+  const g = e.target.closest('[data-op-geo]');
+  if (g) {
+    store.set('oppGeo', g.dataset.opGeo);
+    return renderTrends();
+  }
+  const il = e.target.closest('[data-op-il]');
+  if (il) {
+    state.tab = 'ilmon';
+    state.view = 'news';
+    state.q = $('search').value = il.dataset.opIl;
+    renderChrome();
+    renderList();
+    return window.scrollTo({ top: 0 });
+  }
+  const f = e.target.closest('[data-op-follow]');
+  if (!f) return;
+  const q = f.dataset.opFollow;
+  f.disabled = true;
+  if (!(await sendFeedback({ type: 'search', q: q.slice(0, 80) }))?.ok) {
+    f.disabled = false;
+    return toast(t().sendFail, true);
+  }
+  const all = store.get('followed', {});
+  all[q.toLowerCase()] = Date.now();
+  for (const [k, at] of Object.entries(all)) if (Date.now() - at > 6 * 3600e3) delete all[k];
+  store.set('followed', all);
+  toast(t().web.followed);
+  renderTrends();
+});
 // trends: Israel / World toggle (new design)
 $('trendsPane').addEventListener('click', (e) => {
   const g = e.target.closest('[data-geo]');

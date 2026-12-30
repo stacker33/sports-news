@@ -26,12 +26,12 @@ import { processAthleteRequests, userAthletes, applyEdits, publicAthleteList } f
 import { processAdminMessages, keyId as adminKeyId } from './adminops.js';
 import { assignStoryIds } from './storyids.js';
 import { addHebrewNames } from './hebrew.js';
-import { sport5Coverage, sport5Probable } from './sport5.js';
+import { sport5Coverage, sport5Probable, isSport5 } from './sport5.js';
 import { clusterItems, buildStory, tokens } from './cluster.js';
 import { translateItems } from './translate.js';
 import { findRivalGames, rivalSources } from './rivals.js';
 import { loadSignals } from './signals.js';
-import { trendBoard, nextTrendSearches, trendSources, nextUserSearches, userSearchSources, FOLLOW_HOURS, TOPIC_DAYS } from './trends.js';
+import { trendBoard, opportunities, hebrewRows, storyMatchesTrend, trendText, nextTrendSearches, trendSources, nextUserSearches, userSearchSources, FOLLOW_HOURS, TOPIC_DAYS } from './trends.js';
 import { queryMetrics, discoveryDelay, usefulness, lowRankReasons } from './metrics.js';
 import { loadWikipedia } from './wikipedia.js';
 import { loadEntityDb, refreshEntityDb, buildEntityIndex, findEntities } from './entities.js';
@@ -738,7 +738,12 @@ export async function collect({ log = console.log, force = false } = {}) {
   const top = topList.filter((s) => publishedSet.has(s)).map((s) => ({ id: s.id, ...(s.whyHe ? { why: s.whyHe } : {}) }));
   const topIds = new Set(top.map((x) => x.id));
   for (const s of stories) delete s.whyHe; // it travels in `top`
-  const firstIds = new Set([...byNew.slice(0, 300), ...published.filter((s) => s.israel || s.abroad || briefIds.has(s.id) || topIds.has(s.id))].map((s) => s.id));
+  // what the trends panel shows: topics people search now, each with its stories and Sport5's coverage
+  const sport5Day = items.filter((m) => isSport5(m) && now - m.published < 24 * 3600e3).map((m) => ({ title: m.title, link: m.link, published: m.published }));
+  trends.opps = opportunities(trends, { signals, published, core, sport5: sport5Day, athletes, isAbroad });
+  const trendHe = await hebrewRows(trends.opps.rows, state.trendHe, (texts) => translateTexts(texts, 'auto', 'he'));
+  const oppIds = new Set(trends.opps.rows.flatMap((r) => r.ids));
+  const firstIds = new Set([...byNew.slice(0, 300), ...published.filter((s) => s.israel || s.abroad || briefIds.has(s.id) || topIds.has(s.id) || oppIds.has(s.id))].map((s) => s.id));
   const head = { generatedAt: now, tookMs: Date.now() - started, sources: { total: sources.length, ok: okCount, fetched: due.length } };
   // The watchlist page's data: every entry with its state, every query with why it exists, its schedule and its value
   const hitsBy = {};
@@ -875,7 +880,7 @@ export async function collect({ log = console.log, force = false } = {}) {
     reportsWaiting: reportQueue.length,
     google: { asked: gAsked.length, refused: gRefused, held: gHeld.length, budget: gpace.budget },
   });
-  await writeJson(statePath, { savedAt: now, gpace, adminSeen, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, reportQueue, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, _o, _r, _cc, ...rest }) => rest) });
+  await writeJson(statePath, { savedAt: now, gpace, adminSeen, meta, teamCache, rivals, ilSquad, gameInfo, cards, sums, signals: { ...signals, wiki: undefined }, wiki, tr, corrections, ...(cap.keptIds ? { capKept: { at: now, ids: cap.keptIds } } : {}), ai, tg, brief, trendSearch, trendHe, userSearch, watchSched, storyIds, rejected: rejectedList.slice(0, 300), healthAlerts, adminGreeted, feedback, reportQueue, mail, userSources: userSourcesSt, userAthletes: userAthletesSt, dropped, selfAlerts, srcReport, items: keepItems.map(({ tr: _t, _tok, _key, _fix, _match, _o, _r, _cc, ...rest }) => rest) });
   clearJournal(journal); // saved: the memory now holds what was posted
 
   timer.mark('publish');
@@ -936,14 +941,13 @@ export function applySignals(s, signals, tokOf = tokens) {
   const tok = tokens(s.t?.en?.title || s.title);
   let boost = 1 + 0.2 * Math.max(0, s.langs.length - 1);
 
-  // Google Trends: the trending term appears in the story, or the trend's own news headlines match it
+  // Google Trends: the story names the trending term, or tells the same story as the trend's own headlines (src/trends.js)
+  const tText = trendText(s);
   let trending = null;
   for (const tr of signals.trends || []) {
     // skip vague terms: single short words and generic ones ("Israel" would match everything)
     if (GENERIC.has(tr.term) || (!tr.term.includes(' ') && tr.term.length < 7)) continue;
-    const inText = text.includes(' ' + tr.term + ' ') || text.includes(' ' + tr.term);
-    const viaNews = !inText && tr.news.some((h) => overlap(tokOf(h), tok) >= 4);
-    if ((inText || viaNews) && (!trending || tr.traffic > trending.traffic)) trending = { term: tr.term, traffic: tr.traffic, geo: tr.geo };
+    if ((!trending || tr.traffic > trending.traffic) && storyMatchesTrend(tr, tText, tok, tokOf)) trending = { term: tr.term, traffic: tr.traffic, geo: tr.geo };
   }
   if (trending) boost *= 1 + Math.min(0.6, Math.log10(Math.max(trending.traffic, 10)) / 8);
 

@@ -884,6 +884,28 @@ body.v2 .trends-v2 .tr-wiki, body.v2 .trends-v2 .tr-reddit { padding-inline: 36p
 body.v2 .trends-v2 .tr-spikes { padding: 0 16px; }
 body.v2 .trends-v2 .tr-sub { padding: 6px 16px 2px; }
 body.v2 .trends-v2 .tr-note { padding: 12px 16px; margin: 8px 0 0; border-top: 1px solid var(--line); }
+/* the opportunities board */
+body.v2 .op-n { color: var(--muted); font-weight: 600; margin-inline-start: 4px; }
+body.v2 .trends-v2 h3.op-g { padding: 12px 16px 4px; margin: 0; font: 700 12.5px Heebo, sans-serif; color: var(--muted); }
+body.v2 .op-list, body.v2 .op-done { list-style: none; margin: 0; padding: 0; }
+body.v2 .op-row { padding: 10px 16px 12px; border-bottom: 1px solid var(--line); display: grid; gap: 4px; min-width: 0; }
+body.v2 .op-list .op-row:last-child { border-bottom: 0; }
+body.v2 .op-h, body.v2 .op-done li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+body.v2 .op-h b { flex: 1; min-width: 0; font: 800 15px Heebo, sans-serif; overflow-wrap: anywhere; text-align: start; }
+body.v2 .op-b { flex: none; font: 700 11.5px Heebo, sans-serif; padding: 3px 7px; border-radius: 2px; background: var(--chip); color: var(--muted); text-decoration: none; }
+body.v2 .op-b--not { background: var(--brand-soft); color: var(--brand); }
+body.v2 .op-b--nostory { background: var(--warnbg); color: var(--warn); }
+body.v2 .op-b--on { background: var(--okbg); color: var(--ok); }
+body.v2 .op-why, body.v2 .op-none { font-size: 12.5px; color: var(--muted); }
+body.v2 .op-why a { color: var(--text); }
+body.v2 .op-none { margin: 0; padding: 2px 16px 12px; }
+body.v2 .op-t { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; text-align: start; }
+body.v2 .op-a { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+body.v2 .op-a > * { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 3px; background: transparent; color: var(--text); font: 600 12.5px Heebo, sans-serif; text-decoration: none; cursor: pointer; }
+body.v2 .op-a > *:hover { background: var(--hov); }
+body.v2 .op-f:disabled { background: var(--okbg); color: var(--ok); border-color: transparent; cursor: default; }
+body.v2 .op-done li { padding: 6px 16px; font-size: 14px; }
+body.v2 .lb--search { background: var(--infobg); color: var(--info); }
 
 /* ---- toast, dialogs ---- */
 body.v2 .toast { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 16px; border-radius: 3px; background: #141c27; color: #fff; font: 600 14px Heebo, sans-serif; box-shadow: 0 6px 20px rgba(0, 0, 0, .2); }
