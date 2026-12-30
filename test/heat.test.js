@@ -55,7 +55,7 @@ test('"why it matters": good lines are kept, an invented number or an empty answ
   let top = build();
   const r = await aiSummaries(top, {}, {}, now, new Map(), { top });
   assert.deepEqual(top.map((s) => s.whyHe), ['בלי החלוץ נשארת הקבוצה עם שחקן התקפה אחד', undefined, undefined]);
-  assert.deepEqual(r.stats.whys, { asked: 1, lines: 1, of: 3 });
+  assert.deepEqual(r.stats.whys, { asked: 1, model: 'gemini-flash-latest', error: null, lines: 1, of: 3 });
   top = build();
   await aiSummaries(top, {}, r.ai, now + 60 * 60e3, new Map(), { top });
   assert.equal(asked, 1);
@@ -66,4 +66,19 @@ test('"why it matters": good lines are kept, an invented number or an empty answ
   assert.equal(bad.ai.error, null);
   assert.equal(top[0].whyHe, undefined);
   delete process.env.AI_API_KEY;
+});
+
+test('"why it matters": a line that repeats the headline or is about another player is dropped', async () => {
+  const { addsToTitle, otherSubject } = await import('../src/ai.js');
+  // real lines of the first live run, 2026-12-30
+  for (const [title, line] of [
+    ["דיווחים: רומלו לוקאקו בדרך לעזיבת פנרבחצ'ה וסיכם בסלטה ויגו", "רומלו לוקאקו הגיע לסיכום עם סלטה ויגו ומתקרב לעזיבת פנרבחצ'ה בחלון ההעברות הקרוב."],
+    ['להט בדרבי הישראלי: 34 נקודות לאבדיה, פורטלנד ניצחה את ברוקלין', 'דני אבדיה קלע 34 נקודות בניצחון פורטלנד על ברוקלין נטס.'],
+  ]) assert.equal(addsToTitle(line, title), false, line);
+  assert.equal(addsToTitle('הוא מוכן לוותר על חלק מהשכר כדי להשלים את המעבר לספרד', "דיווחים: רומלו לוקאקו בדרך לעזיבת פנרבחצ'ה וסיכם בסלטה ויגו"), true);
+  const tags = [{ k: 'player', he: 'בן שרף' }, { k: 'player', he: "לברון ג'יימס" }];
+  const title = 'בן שרף להט עם טריפל דאבל ראשון בקריירה';
+  assert.equal(otherSubject("לברון ג'יימס רשם את הטריפל דאבל המהיר בקריירה שלו", title, tags), true);
+  assert.equal(otherSubject("שרף עשה את זה באותו ערב עם לברון ג'יימס", title, tags), false);
+  assert.equal(otherSubject('הקבוצה ניצחה בהפרש גדול', title, tags), false);
 });
