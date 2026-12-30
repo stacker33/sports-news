@@ -31,7 +31,10 @@ export function topScore(s, now) {
 }
 
 const NOT_NEWS = new Set(['page', 'low']); // reference pages, live blogs, betting, ratings (src/rank.js)
+// a match's live page ("Fulham vs Arsenal build-up LIVE!") is not a story
+const LIVE_PAGE = /\blive\s*[!:]|^live\b|\blive (updates|blog|stream|score)|עדכונים חיים|שידור חי/i;
 const eligible = (s, now) =>
+  !LIVE_PAGE.test(s.title || '') &&
   !s.bg && !s.local && !s.low && !s.minor && !s.routine && !s.dateUnknown &&
   (s.sport !== 'other' || s.big) &&
   now - s.first < MAX_AGE_H * 3600e3 &&

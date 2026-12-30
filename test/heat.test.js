@@ -25,6 +25,7 @@ test('top ten: at most ten, one per match, two per club, no background, no lone 
     ...[1, 2].map((i) => story(`match${i}`, { ed: { score: 80 + i, reasons: [] }, tags: team('x', 'y') })),
     story('bg', { bg: true, ed: { score: 99, reasons: [] } }),
     story('odds', { ed: { score: 99, reasons: [{ k: 'low' }] } }),
+    story('Fulham vs Arsenal build-up LIVE!', { ed: { score: 99, reasons: [] } }),
     story('lone', { sourceCount: 1, ed: { score: 99, reasons: [] } }),
     story('loneIsraeli', { sourceCount: 1, abroad: true, ed: { score: 99, reasons: [] } }),
     story('onlyIl', { sources: src(60, 20, 10).map((x) => ({ ...x, o: 'il' })), ed: { score: 99, reasons: [] } }),
@@ -33,7 +34,7 @@ test('top ten: at most ten, one per match, two per club, no background, no lone 
   const ids = topStories(list, now).map((s) => s.id);
   assert.equal(ids.length, 10);
   assert.deepEqual(ids.slice(0, 4), ['club3', 'club2', 'match2', 'loneIsraeli']);
-  for (const no of ['club1', 'match1', 'bg', 'odds', 'lone', 'onlyIl', 'old']) assert.ok(!ids.includes(no), no);
+  for (const no of ['club1', 'match1', 'bg', 'odds', 'Fulham vs Arsenal build-up LIVE!', 'lone', 'onlyIl', 'old']) assert.ok(!ids.includes(no), no);
 });
 
 test('"why it matters": part of the summary request, leading stories first, only from the strong model, checked', async () => {

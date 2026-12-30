@@ -332,7 +332,7 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
   delete st.mainOffDay; // the UTC-day mark of before
   if (st.strongDay?.day !== qday) st.strongDay = { day: qday, ok: 0, failed: 0 };
   else st.strongDay = { ...st.strongDay };
-  const model = (strong) => (strong && st.strongDay.off !== true ? MODEL : FALLBACK);
+  const model = (strong) => (strong && st.strongDay.off !== true && !(st.strongRestUntil > now) ? MODEL : FALLBACK);
   // The light model, or the other light one when it is out of quota (rests 30 minutes) or overloaded (rests 15): not asked again
   // on every call. count() is called for every request. Throws the first model's error when the other one does not exist here.
   async function light(system, user, count) {
@@ -399,6 +399,9 @@ export async function aiSummaries(stories, sums, prev = {}, now = Date.now(), he
       if (m === MODEL && MODEL !== FALLBACK && (slow || /HTTP (429|404|400|5\d\d)/.test(e.message))) {
         const daily = !slow && (/HTTP (404|400)/.test(e.message) || (/HTTP 429/.test(e.message) && /per ?day|PerDay|daily/i.test(e.message)));
         if (daily) st.strongDay.off = true;
+        // overloaded or too slow: it rests, so the next runs do not each wait up to 75 s for it (2026-12-30: 0 answers in 3 runs,
+        // which took about a minute longer), and the attempts do not eat the daily quota
+        else if (slow || /HTTP 5\d\d/.test(e.message)) st.strongRestUntil = now + COOL_5XX_MS;
         // an overloaded / slow strong model → first the backup strong model (often less busy), then the light one
         if (!daily && ALT && ALT !== MODEL && ALT !== FALLBACK && !st.altOff) {
           st.used++;

@@ -37,3 +37,29 @@ test('the strong model used up its daily quota: off until midnight Pacific (10:0
   assert.deepEqual(st.strongDay, { day: '2026-12-30', ok: 1, failed: 0 });
   delete process.env.AI_API_KEY;
 });
+
+test('the strong model overloaded: it rests 15 minutes, the light one works meanwhile', async () => {
+  process.env.AI_API_KEY = 'test';
+  const models = [];
+  globalThis.fetch = async (_u, o) => {
+    const b = JSON.parse(o.body);
+    if (b.messages[0].content.includes('"why_he"')) models.push(b.model);
+    if (b.model === 'gemini-flash-latest') return { ok: false, status: 503, text: async () => 'overloaded' };
+    const stories = [...b.messages[1].content.matchAll(/### id: (s\d+)/g)].map(([, id]) => ({ id, title_he: 'כותרת לבדיקה', summary_he: 'סיכום קצר בעברית', summary_en: 'x' }));
+    return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: JSON.stringify({ stories, items: [], titles: [] }) } }] }) };
+  };
+  const { aiSummaries } = await import('../src/ai.js');
+  const t0 = Date.parse('2026-12-30T18:00:00Z');
+  let st = {};
+  const asked = [];
+  for (const m of [0, 5, 10, 16]) {
+    const now = t0 + m * 60e3;
+    const s = [{ id: `r${m}`, title: `r${m}`, lang: 'en', langs: ['en'], sport: 'football', first: now - 60e3, score: 1, sourceCount: 1, ed: { score: 60 }, _members: [{ id: `r${m}`, title: `r${m}`, publisher: 'P', published: now - 60e3, weight: 1, lang: 'en' }] }];
+    models.length = 0;
+    st = (await aiSummaries(s, {}, st, now)).ai;
+    asked.push(models.includes('gemini-flash-latest'));
+    assert.equal(s[0].ai.he.sum, 'סיכום קצר בעברית');
+  }
+  assert.deepEqual(asked, [true, false, false, true]);
+  delete process.env.AI_API_KEY;
+});
