@@ -912,6 +912,11 @@ body.v2 .op-more { display: block; margin: 0 16px 14px; height: 30px; padding: 0
 body.v2 .hot-top { border-top: 6px solid var(--line); flex-wrap: wrap; }
 body.v2 .hot-list { list-style: none; margin: 0; padding: 0; }
 body.v2 .hot-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 16px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); font: 500 14px Heebo, sans-serif; text-align: start; cursor: pointer; }
+body.v2 .hot-list li { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
+body.v2 .hot-list .hot-row { flex: 1; min-width: 0; border-top: 0; }
+body.v2 .hot-list .op-follow { flex: none; width: 40px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+body.v2 .hot-list .op-follow:hover { background: var(--hov); }
+body.v2 .op-follow[aria-pressed="true"] { color: var(--accent); }
 body.v2 .hot-row:hover { background: var(--hov); }
 body.v2 .hot-n { min-width: 0; overflow-wrap: anywhere; }
 body.v2 .hot-f { flex: none; max-width: 55%; font-size: 12.5px; color: var(--muted); text-align: end; }

@@ -279,12 +279,14 @@ export const FOLLOW_HOURS = 6;
 export const TOPIC_DAYS = 3;
 const MAX_FOLLOWS = 10;
 const MAX_TOPICS = 30;
+// a topic followed for two days (days) is asked for once and not renewed
+export const searchEnds = (t) => t.since + (t.topic ? (t.days || TOPIC_DAYS) * 864e5 : FOLLOW_HOURS * 3600e3);
 export function nextUserSearches(prev = {}, added = [], now = Date.now()) {
   const out = {};
-  for (const [q, t] of Object.entries(prev)) if (now - t.since < (t.topic ? TOPIC_DAYS * 864e5 : FOLLOW_HOURS * 3600e3)) out[q] = t;
-  for (const { q, topic } of added) {
+  for (const [q, t] of Object.entries(prev)) if (now < searchEnds(t)) out[q] = t;
+  for (const { q, topic, days } of added) {
     const key = q.toLowerCase().replace(/\s+/g, ' ').trim();
-    if (key.length >= 2) out[key] = { since: now, ...(topic || out[key]?.topic ? { topic: true } : {}) };
+    if (key.length >= 2) out[key] = { since: now, ...(topic || out[key]?.topic ? { topic: true } : {}), ...(days && (!out[key] || out[key].days) ? { days } : {}) };
   }
   const newest = (list) => list.sort((a, b) => b[1].since - a[1].since);
   const all = Object.entries(out);

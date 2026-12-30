@@ -7,6 +7,7 @@
 
 const TOPIC = 'https://radar-inbox.studio-deploy.workers.dev/sports-radar-feedback-3c0ee38ff1eb27f8';
 const KEEP_DAYS = 30;
+const MIXES_KEPT = 100;
 const VOTES_PER_DEVICE_DAY = 200;
 const REPORTS_PER_DEVICE_DAY = 20;
 const SEARCHES_PER_DEVICE_DAY = 40; // "my topics" renew their searches daily
@@ -22,7 +23,7 @@ const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 // prev = { since, perDevice: { day, [device]: n }, votes: { storyId: { up: [devices], down: [devices], title, sport, israel, s5, link, t } } }
 export async function loadFeedback(prev = {}, now = Date.now()) {
   const day = new Date(now).toISOString().slice(0, 10);
-  const st = { since: prev.since || '12h', perDevice: prev.perDevice?.day === day ? { ...prev.perDevice } : { day }, votes: { ...(prev.votes || {}) } };
+  const st = { since: prev.since || '12h', perDevice: prev.perDevice?.day === day ? { ...prev.perDevice } : { day }, votes: { ...(prev.votes || {}) }, mixes: (prev.mixes || []).filter((x) => now - x.at < KEEP_DAYS * 864e5) };
   for (const [id, v] of Object.entries(st.votes)) if (now - v.t > KEEP_DAYS * 864e5) delete st.votes[id];
   const reports = [];
   const searches = []; // "follow this search in the radar" (🌐 from the web)
@@ -67,7 +68,7 @@ export async function loadFeedback(prev = {}, now = Date.now()) {
         if ((st.perDevice[key] || 0) >= SEARCHES_PER_DEVICE_DAY) continue;
         st.perDevice[key] = (st.perDevice[key] || 0) + 1;
         // topic: a saved "my topics" search, kept while the page renews it (daily, until the topic is deleted)
-        searches.push({ q: str(j.q, 80), at: m.time * 1000, ...(j.topic ? { topic: true } : {}) });
+        searches.push({ q: str(j.q, 80), at: m.time * 1000, ...(j.topic ? { topic: true } : {}), ...(j.topic && j.days === 2 ? { days: 2 } : {}) });
       } else if (j.type === 'mail' && str(j.text, 4000)) {
         if ((st.perDevice[key] || 0) >= MAILS_PER_DEVICE_DAY) continue;
         st.perDevice[key] = (st.perDevice[key] || 0) + 1;
@@ -84,6 +85,12 @@ export async function loadFeedback(prev = {}, now = Date.now()) {
         if (adminMsgs.length < 30 && typeof j.body === 'string' && j.body.length <= 3500 && typeof j.sig === 'string') adminMsgs.push({ body: j.body, sig: j.sig.slice(0, 200), at: m.time * 1000 });
       } else if (j.type === 'decide') {
         if (decisions.length < 50) decisions.push({ a: str(j.a, 2), id: str(j.id, 8), s: str(j.s, 24) });
+      } else if (j.type === 'mix' && str(j.id, 40) && str(j.title, 160)) {
+        // "the headline and the link are not the same story": kept in votes.json as a case for the grouping tests
+        if ((st.perDevice[key] || 0) >= REPORTS_PER_DEVICE_DAY) continue;
+        st.perDevice[key] = (st.perDevice[key] || 0) + 1;
+        if (st.mixes.some((x) => x.id === str(j.id, 40))) continue;
+        st.mixes = [...st.mixes, { id: str(j.id, 40), title: str(j.title, 160), link: str(j.link, 400), linkTitle: str(j.linkTitle, 160), others: (Array.isArray(j.others) ? j.others : []).slice(0, 5).map((x) => str(x, 120)), at: m.time * 1000 }].slice(-MIXES_KEPT);
       } else if (j.type === 'report' && str(j.text, 1000)) {
         if ((st.perDevice[key] || 0) >= REPORTS_PER_DEVICE_DAY) continue;
         st.perDevice[key] = (st.perDevice[key] || 0) + 1;
@@ -99,5 +106,6 @@ export async function loadFeedback(prev = {}, now = Date.now()) {
 // the public file: per story the vote counts and what the story was (no device ids)
 export const votesFile = (st, now) => ({
   generatedAt: now,
+  mixes: st.mixes || [],
   stories: Object.fromEntries(Object.entries(st.votes).filter(([, v]) => v.up.length || v.down.length).map(([id, v]) => [id, { up: v.up.length, down: v.down.length, ...(v.why ? { why: Object.fromEntries(Object.entries(v.why).map(([k, ds]) => [k, ds.length])) } : {}), title: v.title, sport: v.sport, israel: v.israel, s5: v.s5, link: v.link, t: v.t }])),
 });

@@ -89,7 +89,7 @@ const T = {
     },
     fix: {
       btn: '🏷️', title: 'בקטגוריה הלא נכונה? תקנו', football: '⚽ כדורגל', basketball: '🏀 כדורסל', other: '🏅 ספורט אחר',
-      il: '🇮🇱 ישראלי', notIl: '🌍 לא ישראלי', hide: '🚫 לא רלוונטי', thanks: 'תודה! תוקן — והמערכת תלמד מזה',
+      il: '🇮🇱 ישראלי', notIl: '🌍 לא ישראלי', hide: '🚫 לא רלוונטי', mix: '🔗 הכותרת והקישור לא אותה ידיעה', mixThanks: 'תודה, הדיווח נשמר', mixFail: 'הדיווח לא נשלח, נסו שוב', thanks: 'תודה! תוקן — והמערכת תלמד מזה',
     },
     socialTip: 'פרסום ישיר של הכתב (טלגרם / Bluesky) — לרוב מהיר יותר מהכתבות',
     sinceVisit: (n, when) => `🆕 ${n} ידיעות חדשות מאז הביקור הקודם (${when})`, newBadge: '🆕 חדש', grew: (n) => `🔄 +${n} מקורות`, grewTip: 'הידיעה התעדכנה מאז שראית אותה',
@@ -271,7 +271,7 @@ const T = {
     },
     fix: {
       btn: '🏷️', title: 'Wrong category? Fix it', football: '⚽ Football', basketball: '🏀 Basketball', other: '🏅 Other sport',
-      il: '🇮🇱 Israeli', notIl: '🌍 Not Israeli', hide: '🚫 Not relevant', thanks: 'Thanks! Fixed, and the system will learn from it',
+      il: '🇮🇱 Israeli', notIl: '🌍 Not Israeli', hide: '🚫 Not relevant', mix: '🔗 Headline and link are different stories', mixThanks: 'Thanks, the report was saved', mixFail: 'The report was not sent, please try again', thanks: 'Thanks! Fixed, and the system will learn from it',
     },
     socialTip: "The reporter's own post (Telegram / Bluesky) — usually ahead of the articles",
     sinceVisit: (n, when) => `🆕 ${n} new stories since your last visit (${when})`, newBadge: '🆕 New', grew: (n) => `🔄 +${n} sources`, grewTip: 'This story has grown since you saw it',
@@ -584,6 +584,36 @@ function toast(text, bad = false) {
 // Whole words, as in the search box (wordHit): "מסי" finds "למסי", not "מסיים" or "נסיעות". A phrase must appear in order.
 let topics = store.get('topics', []);
 const saveTopics = () => store.set('topics', topics);
+// a topic followed from the trends tab ends by itself (until); saved by the editor in "my topics" → stays
+const FOLLOW_DAYS = 2;
+function dropEndedTopics() {
+  const left = topics.filter((x) => !(x.until < Date.now()));
+  if (left.length === topics.length) return false;
+  topics = left;
+  saveTopics();
+  return true;
+}
+dropEndedTopics();
+const followName = (q) => q.replace(/\s*\([^)]*\)\s*$/, ''); // "אלמוג כהן (כדורגלן)"
+const followOf = (q) => topics.find((x) => x.words.includes(followName(q)));
+function toggleFollow(q) {
+  const had = followOf(q);
+  if (had) {
+    if (!had.until) return openTopic(had.id); // the editor's own topic: opened, never deleted from here
+    topics = topics.filter((x) => x !== had);
+    if (state.topic === had.id) state.topic = null;
+  } else {
+    const name = followName(q);
+    topics.push({ id: 't' + Date.now().toString(36), name, words: [name], must: [], exclude: [], tags: [], tagLabels: {}, sport: 'all', scope: 'all', sites: [], hours: 48, notify: false, seen: Date.now(), until: Date.now() + FOLLOW_DAYS * 864e5 });
+  }
+  saveTopics();
+  syncTopicSearches();
+  const he = state.ui === 'he';
+  toast(had ? (he ? 'המעקב הופסק' : 'No longer following') : he ? 'במעקב ליומיים, ב"הנושאים שלי"' : 'Followed for two days, in "My topics"');
+  renderChrome();
+  renderList();
+  renderTrends();
+}
 const TOPIC_HOURS = [1, 6, 24, 48];
 const textCache = new WeakMap();
 function storyTexts(s) {
@@ -613,6 +643,8 @@ function matchTopic(s, tp) {
   if (!tp.words.length && !tp.tags.length) return true;
   return tp.words.some((w) => inStory(s, w)) || tp.tags.some((id) => s.tags?.some((g) => g.id === id));
 }
+// Israeli-only stories are shown only in Israeli monitoring: how many this topic has there
+const ilOnlyOf = (tp) => (state.data?.stories || []).filter((s) => matchTopic(s, tp) && !foreignOnly(s)).length;
 const topicStories = (tp) => (storiesFor()).filter((s) => matchTopic(s, tp));
 // an open topic filters only the "my topics" tab; the other tabs are never filtered by it
 const activeTopic = () => (state.tab === 'mytopics' && topics.find((x) => x.id === state.topic)) || null;
@@ -708,6 +740,8 @@ function foreignOnly(s) {
   if (!s.fv || !foreignSrc.length) return null;
   const v = { ...s, ...s.fv, sources: foreignSrc, cov: s.cov ? { ...s.cov, comp: [] } : s.cov, realLink: undefined, sum: s.ai?.he?.sum ? s.sum : undefined };
   delete v.fv;
+  // the foreign report tells another story than the headline: show its own headline, never the other one
+  if (s.fv.own) { delete v.ai; delete v.sum; delete v.own; v.tags = []; }
   return v;
 }
 let noIl = { src: null, list: [] };
@@ -1082,7 +1116,7 @@ function cardHtml(s, fresh) {
       <div class="fix-menu" hidden>${['football', 'basketball', 'other']
         .filter((sp) => sp !== s.sport)
         .map((sp) => `<button type="button" data-fix="${sp}">${esc(L.fix[sp])}</button>`)
-        .join('')}<button type="button" data-fix="${s.israel ? 'notIl' : 'il'}">${esc(s.israel ? L.fix.notIl : L.fix.il)}</button><button type="button" data-fix="hide">${esc(L.fix.hide)}</button></div>
+        .join('')}<button type="button" data-fix="${s.israel ? 'notIl' : 'il'}">${esc(s.israel ? L.fix.notIl : L.fix.il)}</button><button type="button" data-fix="hide">${esc(L.fix.hide)}</button><button type="button" data-fix="mix">${esc(L.fix.mix)}</button></div>
       ${tagsHtml(s)}
     </div>
     ${img}
@@ -1318,7 +1352,7 @@ function cardHtmlV2(s, fresh) {
       <div class="fix-menu" hidden>${['football', 'basketball', 'other']
         .filter((sp) => sp !== s.sport)
         .map((sp) => `<button type="button" data-fix="${sp}">${esc(L.fix[sp])}</button>`)
-        .join('')}<button type="button" data-fix="${s.israel ? 'notIl' : 'il'}">${esc(s.israel ? L.fix.notIl : L.fix.il)}</button><button type="button" data-fix="hide">${esc(L.fix.hide)}</button></div>
+        .join('')}<button type="button" data-fix="${s.israel ? 'notIl' : 'il'}">${esc(s.israel ? L.fix.notIl : L.fix.il)}</button><button type="button" data-fix="hide">${esc(L.fix.hide)}</button><button type="button" data-fix="mix">${esc(L.fix.mix)}</button></div>
       ${srcs}
       ${moreHtml(s)}
     </div>
@@ -1748,10 +1782,11 @@ $('list').addEventListener('click', (e) => {
 // daily from here (and when the topic's words change); a topic nobody renews for 3 days stops being searched.
 function syncTopicSearches() {
   let changed = false;
+  if (dropEndedTopics()) { renderChrome(); renderList(); }
   for (const tp of topics) {
     const q = topicQuery(tp);
-    if (!q || (tp.searchQ === q && Date.now() - (tp.searchSent || 0) < 864e5)) continue;
-    sendFeedback({ type: 'search', q, topic: true }).then((res) => {
+    if (!q || (tp.searchQ === q && ((tp.until && tp.searchSent) || Date.now() - (tp.searchSent || 0) < 864e5))) continue;
+    sendFeedback({ type: 'search', q, topic: true, ...(tp.until ? { days: FOLLOW_DAYS } : {}) }).then((res) => {
       if (res?.ok) return;
       tp.searchSent = 0; // not received: asked again within the hour
       saveTopics();
@@ -1835,7 +1870,7 @@ function renderList(freshIds = new Set()) {
   const tagInfo = state.tag && storiesFor().flatMap((s) => s.tags || []).find((g) => g.id === state.tag);
   const tagBar = tagInfo ? `<div class="tag-filter"><button type="button" class="tag on" data-tag="${esc(tagInfo.id)}">${TAG_ICON[tagInfo.k] || ''} ${esc(tagName(tagInfo))} ✕</button></div>` : '';
   const tp = activeTopic();
-  const topicBar = tp ? `<div class="topic-banner"><b>⭐ ${esc(tp.name)}</b><span class="muted">${esc(t().topics.banner(list.length))}</span><button type="button" class="small-btn" data-topic-edit="${esc(tp.id)}">${esc(t().topics.edit)}</button><button type="button" class="small-btn" data-topic="${esc(tp.id)}">${esc(t().topics.clear)}</button></div>` : '';
+  const topicBar = tp ? `<div class="topic-banner"><b>⭐ ${esc(tp.name)}</b><span class="muted">${esc(t().topics.banner(list.length))}${tp.until ? esc(state.ui === 'he' ? ` · במעקב עד ${new Date(tp.until).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : ` · until ${new Date(tp.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`) : ''}</span>${ilOnlyOf(tp) ? `<button type="button" class="small-btn" data-topic-il="${esc(tp.id)}">${esc(state.ui === 'he' ? `${ilOnlyOf(tp)} רק באתרים ישראליים` : `${ilOnlyOf(tp)} only on Israeli sites`)}</button>` : ''}<button type="button" class="small-btn" data-topic-edit="${esc(tp.id)}">${esc(t().topics.edit)}</button><button type="button" class="small-btn" data-topic="${esc(tp.id)}">${esc(t().topics.clear)}</button></div>` : '';
   const unseenN = lastVisit ? list.filter(isUnseen).length : 0;
   const sinceBar = unseenN ? `<div class="since-bar">${esc(t().sinceVisit(unseenN, ago(lastVisit)))}</div>` : '';
   const F = t().f3;
@@ -1922,6 +1957,7 @@ function ideasHtml(T) {
     he ? `${num(w.views)} צפיות בוויקיפדיה` : `${num(w.views)} Wikipedia views`,
     w.jump ? (he ? `פי ${Math.round(w.jump)} מהרגיל` : `×${Math.round(w.jump)} the usual`) : w.up ? (w.prev ? (he ? `יום קודם ${num(w.prev)}` : `${num(w.prev)} the day before`) : he ? `יום קודם פחות מ-${T.hot.floor + 1}` : `under ${T.hot.floor + 1} the day before`) : '',
   ].filter(Boolean).join(', ');
+  const follow = (q, n, text) => (n < 5 ? `<button type="button" class="op-follow" data-op-follow="${esc(q)}" aria-pressed="${!!followOf(q)}" title="${he ? 'מעקב ליומיים, הידיעות יופיעו ב&quot;הנושאים שלי&quot;' : 'Follow for two days in My topics'}" aria-label="${esc(`${he ? 'עקוב אחרי' : 'Follow'} ${followName(q)}`)}">${icon('radar', 14, 2)}${text ? (followOf(q) ? (he ? 'במעקב' : 'Following') : he ? 'עקוב' : 'Follow') : ''}</button>` : '');
   const open = (q, n) => (n ? `data-op-topic="${esc(q)}"` : `data-op-out="${esc(q)}"`);
   const idea = (x) => {
     const s = x.story && seen(x.story);
@@ -1939,7 +1975,7 @@ function ideasHtml(T) {
       ${profile ? `<span class="op-why">${link ? `${he ? 'כנראה בגלל: ' : 'Probably because: '}${link}` : he ? 'הסיבה באתרים הישראליים, בלחיצה על "החומר ברדאר"' : 'The reason is on Israeli sites: press "Radar material"'}</span>` : ''}
       <span class="op-why">${esc(proof)}</span>
       <span class="op-why">${esc(profile ? (he ? 'לא נבדק אם כבר יש אצלכם כתבת היכרות' : 'Not checked: an existing profile on Sport5') : st?.long || '')}</span>
-      <div class="op-a"><button type="button" class="op-go" data-op-topic="${esc(x.name)}">${icon('search', 14, 2)}${he ? 'החומר ברדאר' : 'Radar material'}</button></div></li>`;
+      <div class="op-a"><button type="button" class="op-go" data-op-topic="${esc(x.name)}">${icon('search', 14, 2)}${he ? 'החומר ברדאר' : 'Radar material'}</button>${x.type === 'report' || x.type === 'match' ? '' : follow(x.name, x.n, true)}</div></li>`;
   };
   const n = ideasAll ? T.ideas.length : 3;
   const ideas = T.ideas.length
@@ -1947,7 +1983,7 @@ function ideasHtml(T) {
     : `<p class="op-none">${he ? 'אין כרגע נושא מבוקש שיש עליו חומר ושלא כוסה' : 'No wanted subject with uncovered material right now'}</p>`;
   const tab = store.get('hotTab', 'google');
   const H = T.hot;
-  const line = (r, facts) => `<li><button type="button" class="hot-row" ${open(name(r), r.n)}><span class="hot-n" dir="auto">${esc(name(r))}${r.idea ? ` <span class="op-b op-b--type">${he ? 'רעיון' : 'Idea'}</span>` : ''}</span><span class="hot-f">${esc(facts)}</span></button></li>`;
+  const line = (r, facts) => `<li><button type="button" class="hot-row" ${open(name(r), r.n)}><span class="hot-n" dir="auto">${esc(name(r))}${r.idea ? ` <span class="op-b op-b--type">${he ? 'רעיון' : 'Idea'}</span>` : ''}</span><span class="hot-f">${esc(facts)}</span></button>${tab === 'wiki' ? follow(name(r), r.n) : ''}</li>`;
   const change = (r) => (!r.jump && !r.up && r.prev && Math.abs(r.views - r.prev) < r.prev * 0.1 ? (he ? 'ללא שינוי' : 'steady') : r.jump ? (he ? `פי ${Math.round(r.jump)} מהרגיל` : `×${Math.round(r.jump)}`) : r.up ? (he ? 'זינוק' : 'Jump') : r.prev ? (he ? `${r.views >= r.prev ? 'עלייה' : 'ירידה'} מ-${num(r.prev)}` : `from ${num(r.prev)}`) : he ? 'חדש ברשימה' : 'New');
   const lists = {
     google: H.google.map((r) => line(r, `${num(r.traffic)}+ · ${since(r.since)}${r.live ? '' : he ? ' · כבר ירד' : ' · cooled'}`)),
@@ -2024,6 +2060,8 @@ $('trendsPane').addEventListener('click', (e) => {
     store.set('hotTab', h.dataset.hot);
     return renderTrends();
   }
+  const fo = e.target.closest('[data-op-follow]');
+  if (fo) return toggleFollow(fo.dataset.opFollow);
   const out = e.target.closest('[data-op-out]');
   if (out) return void window.open(`https://news.google.com/search?q=${encodeURIComponent(out.dataset.opOut)}&hl=he&gl=IL&ceid=IL:he`, '_blank', 'noopener');
   const b = e.target.closest('[data-op-topic]');
@@ -2936,6 +2974,15 @@ $('list').addEventListener('click', async (e) => {
   const s = storiesFor().find((x) => x.id === opt.closest('.card').dataset.id);
   if (!s) return;
   const v = opt.dataset.fix;
+  if (v === 'mix') {
+    // two stories under one card: kept as a case for the grouping tests (src/feedback.js)
+    opt.disabled = true;
+    const cut = (x, n) => String(x || '').slice(0, n);
+    const res = await sendFeedback({ type: 'mix', id: s.id, title: cut(s.ai?.he?.title || s.title, 160), link: cut(disp(s).link, 400), linkTitle: cut(disp(s).title, 160), others: s.sources.slice(0, 5).map((x) => cut(x.title, 120)) });
+    opt.disabled = false;
+    if (res?.ok) opt.closest('.fix-menu').hidden = true;
+    return toast(res?.ok ? t().fix.mixThanks : t().fix.mixFail, !res?.ok);
+  }
   const sending = sendFix(s, v === 'hide' ? { hide: true } : v === 'il' ? { israel: true } : v === 'notIl' ? { israel: false } : { sport: v });
   state.data.stories = applyFixes(state.data.stories);
   renderChrome();
@@ -3537,6 +3584,19 @@ function openTopic(id) {
 $('list').addEventListener('click', (e) => {
   const ed = e.target.closest('[data-topic-edit]');
   if (ed) return openTopicEditor(topics.find((x) => x.id === ed.dataset.topicEdit));
+  const il = e.target.closest('[data-topic-il]');
+  if (il) {
+    const tp = topics.find((x) => x.id === il.dataset.topicIl);
+    if (!tp) return;
+    const ids = (state.data?.stories || []).filter((s) => matchTopic(s, tp) && !foreignOnly(s)).map((s) => s.id);
+    topicIds = { name: tp.name, ids: new Set(ids) };
+    state.topic = null;
+    state.tab = 'ilmon';
+    state.q = $('search').value = tp.name;
+    renderChrome();
+    renderList();
+    return window.scrollTo({ top: 0 });
+  }
   const close = e.target.closest('.topic-banner [data-topic]');
   if (close) openTopic(close.dataset.topic);
 });
@@ -3580,6 +3640,7 @@ $('topicForm').addEventListener('click', (e) => {
   if (e.target.id !== 'tpSave') return;
   readTopicForm();
   const d = topicDraft;
+  if (d.until) { delete d.until; delete d.searchQ; } // saved by the editor: no longer ends by itself
   const hasFilter = d.words.length || d.must.length || d.tags.length || d.sites.length || d.sport !== 'all' || d.scope !== 'all';
   if (!d.name || !hasFilter) return renderTopicEditor(t().topics.nameNeeded);
   delete d.isNew;

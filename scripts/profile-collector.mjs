@@ -54,9 +54,9 @@ function instrument(src) {
     s = s.replace(anchor, () => `  timer.mark('${name}');\n${anchor}`);
   }
   // the clustering call split in two (grouping, then the same-event merge)
-  const call = 'const clusters = mergeSameEvent(clusterItems(items.filter((i) => !i.hidden)), state.ai?.desk);';
+  const call = 'const clusters = mergeSameEvent(checked, state.ai?.desk);';
   if (!s.includes(call)) throw new Error('clustering call not found');
-  s = s.replace(call, () => "const __grouped = clusterItems(items.filter((i) => !i.hidden));\n  timer.mark('cluster.clusterItems');\n  const clusters = mergeSameEvent(__grouped, state.ai?.desk);");
+  s = s.replace(call, () => "const __grouped = checked;\n  timer.mark('cluster.clusterItems');\n  const clusters = mergeSameEvent(__grouped, state.ai?.desk);");
   // aiSummaries is timed on its own: the mark after it already exists as 'ai'
   // every timer.mark(name) also tells the network mock which step is next (requests are counted per step)
   s = s.replace(/timer\.mark\('([^']+)'\);/g, (m, name) => `timer.mark('${name}'); globalThis.__after = '${name}';`);

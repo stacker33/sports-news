@@ -48,7 +48,7 @@ function similar(a, b) {
 // Words any sports headline has. Two headlines that share only these ("scored a hat trick, first in his career" /
 // "scored a hat trick in five minutes") are about two different players: a Swedish hockey story joined an Israeli
 // football one this way (2026-12-30). A story needs at least one word of its own: a name, a club, a place.
-const EVENT_WORDS = new Set('first second third last time career season year day night week tonight today score scored scoring hat trick hattrick brace goal goalscorer minute min game match win won victory defeat lose lost loss draw beat player star striker winger midfielder defender goalkeeper keeper coach manager team club league cup final new old big great best top debut record history historic return injury injured sign signed signing contract deal transfer move join leave say said happy amazing dream moment show performance point rebound assist one two three four five'.split(' '));
+export const EVENT_WORDS = new Set('first second third last time career season year day night week tonight today score scored scoring hat trick hattrick brace goal goalscorer minute min game match win won victory defeat lose lost loss draw beat player star striker winger midfielder defender goalkeeper keeper coach manager team club league cup final new old big great best top debut record history historic return injury injured sign signed signing contract deal transfer move join leave say said happy amazing dream moment show performance point rebound assist one two three four five'.split(' '));
 function onlyEventWords(a, b) {
   let shared = 0;
   for (const t of a) if (b.has(t)) { if (!EVENT_WORDS.has(t) && !/^\d+$/.test(t)) return false; shared++; }

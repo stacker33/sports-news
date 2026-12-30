@@ -28,10 +28,11 @@ import { assignStoryIds } from './storyids.js';
 import { addHebrewNames } from './hebrew.js';
 import { sport5Coverage, sport5Probable, isSport5 } from './sport5.js';
 import { clusterItems, buildStory, tokens } from './cluster.js';
+import { gateStories, sameSubject } from './storygate.js';
 import { translateItems } from './translate.js';
 import { findRivalGames, rivalSources } from './rivals.js';
 import { loadSignals } from './signals.js';
-import { trendBoard, opportunities, hebrewRows, storyMatchesTrend, trendText, nextTrendSearches, trendSources, nextUserSearches, userSearchSources, FOLLOW_HOURS, TOPIC_DAYS } from './trends.js';
+import { trendBoard, opportunities, hebrewRows, storyMatchesTrend, trendText, nextTrendSearches, trendSources, nextUserSearches, userSearchSources, searchEnds } from './trends.js';
 import { queryMetrics, discoveryDelay, usefulness, lowRankReasons } from './metrics.js';
 import { rememberSearches, buildIdeas } from './ideas.js';
 import { loadWikipedia } from './wikipedia.js';
@@ -506,7 +507,11 @@ export async function collect({ log = console.log, force = false } = {}) {
   timer.mark('enrich');
   // stable story ids across runs (see src/storyids.js)
   // + the same event across languages, once the language model has written its card (src/merge.js)
-  const clusters = mergeSameEvent(clusterItems(items.filter((i) => !i.hidden)), state.ai?.desk);
+  // + a last check that every article belongs to its story (src/storygate.js)
+  //   (before the merge: that one joins reports worded differently, on evidence of its own)
+  const { groups: checked, out: gated } = gateStories(clusterItems(items.filter((i) => !i.hidden)));
+  const clusters = mergeSameEvent(checked, state.ai?.desk);
+  if (gated.length) log(`[gate] ${gated.length} articles moved out of a story they do not belong to: ${gated.slice(0, 5).map((x) => `"${String(x.item.title).slice(0, 50)}" from "${String(x.lead.title).slice(0, 50)}"`).join(' · ')}`);
   const { ids: storyIdList, map: storyIds } = assignStoryIds(clusters, state.storyIds);
   const stories = clusters
     .map((members, i) => {
@@ -589,12 +594,16 @@ export async function collect({ log = console.log, force = false } = {}) {
     const foreignM = s._members.filter((m) => roles[m.link]?.[0] !== 'il');
     if (ev.il > 0 && foreignM.length) {
       const cleanForeignM = foreignM.filter((m) => !roles[m.link]?.[2]);
-      const pool = cleanForeignM.length ? cleanForeignM : foreignM;
+      // the foreign report shown must tell the same story as the headline above it; none does → its own headline is shown (fv.own)
+      const lead = s._members.find((m) => m.id === s.id || m.link === s.link) || s._members[0];
+      const fits = (list) => list.filter((m) => sameSubject(lead, { ...m, tr: tr[m.id] || m.tr }));
+      const pool = fits(cleanForeignM).length ? fits(cleanForeignM) : fits(foreignM).length ? fits(foreignM) : cleanForeignM.length ? cleanForeignM : foreignM;
+      const own = !fits(pool).length;
       const f = pool.find((m) => m.link === ev.lead?.link) || [...pool].sort((a, b) => (b.google ? 0 : 1) - (a.google ? 0 : 1) || b.weight - a.weight || a.published - b.published)[0];
       const trF = tr[f.id] || {};
       const pick = (lang) => (f.lang === lang ? { title: f.title, link: f.link } : trF[lang] ? { title: trF[lang], link: f.link, from: f.lang } : null);
       const pubs = new Set(foreignM.map((m) => String(m.publisher || '').toLowerCase()));
-      s.fv = { title: f.title, link: f.link, lang: f.lang, t: { he: pick('he'), en: pick('en') }, image: f.image || pool.find((m) => m.image)?.image || foreignM.find((m) => m.image)?.image || null, video: pool.find((m) => m.video)?.link || foreignM.find((m) => m.video)?.link || null, sourceCount: pubs.size, langs: [...new Set(foreignM.map((m) => m.lang))] };
+      s.fv = { ...(own ? { own: true } : {}), title: f.title, link: f.link, lang: f.lang, t: { he: pick('he'), en: pick('en') }, image: f.image || pool.find((m) => m.image)?.image || foreignM.find((m) => m.image)?.image || null, video: pool.find((m) => m.video)?.link || foreignM.find((m) => m.video)?.link || null, sourceCount: pubs.size, langs: [...new Set(foreignM.map((m) => m.lang))] };
     }
     // found by an editor's topic search ("my topics"): the page marks these as new from the search
     const found = [...new Set(s._members.map((m) => srcById.get(m.sourceId)).filter((x) => x?.topic).map((x) => x.trend))];
@@ -772,7 +781,7 @@ export async function collect({ log = console.log, force = false } = {}) {
     })),
     families: ['israeliAngle', 'exceptional'].map((key) => ({ key, enabled: vocab.familyOverrides?.[key]?.enabled !== false, priority: vocab.familyOverrides?.[key]?.priority || null, queries: (vocab.querySets?.[key] || []).length })),
     // temporary "follow in the radar" searches (an active collection subscription, unlike a saved display topic)
-    follows: Object.entries(state.userSearch || {}).map(([q, t]) => ({ q, since: t.since, topic: !!t.topic, expires: t.since + (t.topic ? TOPIC_DAYS * 864e5 : FOLLOW_HOURS * 3600e3) })),
+    follows: Object.entries(state.userSearch || {}).map(([q, t]) => ({ q, since: t.since, topic: !!t.topic, expires: searchEnds(t) })),
     overrides: await loadOverrides(ROOT), // the current editor decisions (the page starts its draft from these)
     hits: published.filter((s) => s.watch).length,
     quality: { ...quality, queries: undefined },
