@@ -36,35 +36,39 @@ test('top ten: at most ten, one per match, two per club, no background, no lone 
   for (const no of ['club1', 'match1', 'bg', 'odds', 'lone', 'onlyIl', 'old']) assert.ok(!ids.includes(no), no);
 });
 
-test('"why it matters": good lines are kept, an invented number or an empty answer is not asked again, a failure harms nothing', async () => {
+test('"why it matters": part of the summary request, leading stories first, only from the strong model, checked', async () => {
   process.env.AI_API_KEY = 'test';
-  let asked = 0;
-  let fail = false;
+  let strongDown = false;
+  const asked = [];
   globalThis.fetch = async (_u, o) => {
     const b = JSON.parse(o.body);
     let content = '{"stories":[],"titles":[],"items":[]}';
-    if (b.messages[0].content.includes('why_he')) {
-      asked++;
-      if (fail) return { ok: false, status: 400, text: async () => 'bad' };
-      content = JSON.stringify({ items: [{ id: '0', why_he: 'בלי החלוץ נשארת הקבוצה עם שחקן התקפה אחד' }, { id: '1', why_he: 'המועדון ישלם 85 מיליון' }, { id: '2', why_he: '' }] });
+    if (b.messages[0].content.includes('"why_he"')) {
+      asked.push(b.messages[1].content);
+      if (strongDown && !/lite/.test(b.model)) return { ok: false, status: 503, text: async () => 'overloaded' };
+      const why = { a: 'בלי החלוץ נשארת הקבוצה עם שחקן התקפה אחד', b: 'המועדון ישלם 85 מיליון עבור השחקן החדש', c: '' };
+      content = JSON.stringify({ stories: [...b.messages[1].content.matchAll(/### id: (s\d+)\nMain headline: Title (\S+)/g)].map(([, id, t]) => ({ id, title_he: `כותרת טובה ${id}`.replace(/s\d+/, 'לבדיקה'), summary_he: 'סיכום קצר בעברית', summary_en: 'x', why_he: why[t] || '' })) });
     }
     return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content } }] }) };
   };
   const { aiSummaries } = await import('../src/ai.js');
-  const build = () => ['a', 'b', 'c'].map((id) => ({ id, title: `Title ${id}`, lang: 'en', langs: ['en'], sport: 'football', first: min(60), score: 1, sourceCount: 3, ed: { score: 60 }, _members: [{ id: `m${id}`, title: `Title ${id}`, publisher: 'P', published: min(60), weight: 1, lang: 'en' }] }));
-  let top = build();
-  const r = await aiSummaries(top, {}, {}, now, new Map(), { top });
-  assert.deepEqual(top.map((s) => s.whyHe), ['בלי החלוץ נשארת הקבוצה עם שחקן התקפה אחד', undefined, undefined]);
-  assert.deepEqual(r.stats.whys, { asked: 1, model: 'gemini-flash-latest', error: null, lines: 1, of: 3 });
-  top = build();
-  await aiSummaries(top, {}, r.ai, now + 60 * 60e3, new Map(), { top });
-  assert.equal(asked, 1);
-  assert.ok(top[0].whyHe, 'the line is remembered');
-  fail = true;
-  top = build();
-  const bad = await aiSummaries(top, {}, {}, now, new Map(), { top });
-  assert.equal(bad.ai.error, null);
-  assert.equal(top[0].whyHe, undefined);
+  const mk = (id, score) => ({ id, title: `Title ${id}`, lang: 'en', langs: ['en'], sport: 'football', first: min(60), score, sourceCount: 1, ed: { score: 60 }, _members: [{ id: `m${id}`, title: `Title ${id}`, publisher: 'P', published: min(60), weight: 1, lang: 'en' }] });
+  const build = () => [...Array.from({ length: 6 }, (_, i) => mk(`x${i}`, 90)), mk('a', 1), mk('b', 1), mk('c', 1)];
+  let all = build();
+  const r = await aiSummaries(all, {}, {}, now, new Map(), { top: all.slice(6) });
+  assert.equal(asked.length, 1, 'one request');
+  assert.match(asked[0], /^### id: s0\nMain headline: Title a/, 'the leading stories come first');
+  assert.deepEqual(all.slice(6).map((s) => s.whyHe), ['בלי החלוץ נשארת הקבוצה עם שחקן התקפה אחד', undefined, undefined], 'an invented sum and an empty line are not shown');
+  assert.equal(r.stats.whys.lines, 1);
+  all = build();
+  await aiSummaries(all, {}, r.ai, now + 5 * 60e3, new Map(), { top: all.slice(6) });
+  assert.ok(all[6].whyHe, 'the line is remembered');
+  strongDown = true;
+  all = build();
+  const down = await aiSummaries(all, {}, {}, now, new Map(), { top: all.slice(6) });
+  assert.equal(all[6].ai.he.sum, 'סיכום קצר בעברית', 'the light model still writes the summary');
+  assert.equal(all[6].whyHe, undefined, 'but not the line');
+  assert.deepEqual(down.stats.whys.strong, { ok: false, at: now, error: 'HTTP 503' });
   delete process.env.AI_API_KEY;
 });
 
